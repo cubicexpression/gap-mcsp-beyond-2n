@@ -10,7 +10,7 @@ esac
 printf 'Build and transitive axiom audit\n'
 python3 -B pnp-research/scripts/audit_lean.py
 
-for module in IsolationGapBound PerfectSoundness SharingLadderAudit; do
+for module in ExactMCSP IsolationGapBound PerfectSoundness SharingLadderAudit; do
   printf 'Fresh kernel check for %s\n' "$module"
   lake -d pnp-research env leanchecker --fresh "PnpResearch.$module"
 done

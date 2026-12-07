@@ -8,7 +8,7 @@ I began by trying to prove **P ≠ NP**. The question is whether every problem w
 
 The attempt stalled before the lower bound needed to separate P and NP. It produced the result in this repository, a machine-checked lower bound for the **Minimum Circuit Size Problem (MCSP)**. P versus NP remains open.
 
-[Read the paper](paper/unrestricted_gap_mcsp_beyond_2N_v3.pdf) · [LaTeX source](paper/unrestricted_gap_mcsp_beyond_2N_v3.tex) · [Proof audit](AUDIT.md)
+[Read the paper](paper/unrestricted_gap_mcsp_beyond_2N_v3.pdf) · [Read the Lean theorem](pnp-research/PnpResearch/ExactMCSP.lean) · [LaTeX source](paper/unrestricted_gap_mcsp_beyond_2N_v3.tex) · [Proof audit](AUDIT.md)
 
 ## What is the Minimum Circuit Size Problem?
 
@@ -55,6 +55,8 @@ graph TD
 
 For sufficiently large $N$-bit truth tables, the paper proves that a deterministic exact MCSP decider needs **about 2.058 gates per table bit**, at the thresholds stated below. Its gates can compute any two-input Boolean operation, and the circuit can use any depth and reuse gates freely. The bound is a minimum cost for getting **every** table right.
 
+In 2022, Chen, Li, and Yang asked whether one could prove unconditionally that MCSP requires $2N-o(N)$ gates, even for deterministic circuits. Here $N$ is the number of bits in the truth table. For the exact-MCSP budgets specified below, the deterministic lower bound exceeds their target by a fixed positive fraction of $N$ for all sufficiently large $N$. Their probabilistic magnification theorem requires a different guarantee, as discussed above. [Chen, Li, and Yang, CCC 2022, p. 23:7, immediately after Theorem 1.6](https://drops.dagstuhl.de/storage/00lipics/lipics-vol234-ccc2022/LIPIcs.CCC.2022.23/LIPIcs.CCC.2022.23.pdf#page=7)
+
 Two gates per bit is a natural benchmark. A simple circuit can recognize just the all-zero and all-one tables in $2N-3$ gates by checking that adjacent bits agree. Both tables are easy YES examples. The proof goes further by choosing a richer family of easy tables that survives successive circuit simplifications.
 
 ```mermaid
@@ -96,6 +98,10 @@ bash reproduce.sh
 The script builds the Lean sources, checks transitive axioms, freshly replays the kernel on the main modules, and runs the regressions. With [Tectonic](https://tectonic-typesetting.github.io/) installed, run `bash reproduce.sh --paper` to compile the LaTeX in a temporary directory. Tectonic may need to fetch its TeX packages and fonts on first use.
 
 ## Find the main theorems
+
+Start with the single-output gate list in `ExactMCSP.Circuit`. Each gate applies any Boolean operation to two available wires. The circuit's size is the length of the list. `ExactMCSP.IsYes` says that some circuit within budget computes every row of the given table. `ExactMCSP.lower_bound` then counts the gates in any circuit that decides this predicate. [Standalone Lean statement](pnp-research/PnpResearch/ExactMCSP.lean)
+
+To check just this entry point and its dependencies, run `lake -d pnp-research build PnpResearch.ExactMCSP` from the repository root.
 
 - The deterministic exact-MCSP and Gap-MCSP results are in [IsolationGapBound.lean](pnp-research/PnpResearch/IsolationGapBound.lean).
 - The union bound over the fixed YES list and the probabilistic corollary are in [PerfectSoundness.lean](pnp-research/PnpResearch/PerfectSoundness.lean).

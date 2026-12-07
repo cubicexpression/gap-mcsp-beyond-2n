@@ -82,3 +82,4 @@ import PnpResearch
 #print axioms PnpResearch.PerfectSoundness.sparse_language_eventually
 #print axioms PnpResearch.PerfectSoundness.gap_mcsp_eventually
 #print axioms PnpResearch.PerfectSoundness.binary_gap_mcsp_eventually
+#print axioms PnpResearch.ExactMCSP.lower_bound

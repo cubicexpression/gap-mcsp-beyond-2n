@@ -134,3 +134,4 @@
 'PnpResearch.PerfectSoundness.sparse_language_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
 'PnpResearch.PerfectSoundness.gap_mcsp_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
 'PnpResearch.PerfectSoundness.binary_gap_mcsp_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.ExactMCSP.lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
