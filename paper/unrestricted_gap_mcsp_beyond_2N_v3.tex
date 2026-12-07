@@ -1,0 +1,874 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx,enumitem,microtype}
+\PassOptionsToPackage{obeyspaces,spaces}{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Unrestricted Circuit Lower Bounds Beyond 2N for Exact Sparse MCSP and Gap-MCSP},
+  pdfauthor={Tom Thistlethwaite},
+  pdfsubject={Circuit lower bounds and their Lean formalization}
+}
+\urlstyle{tt}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\_\do\.\do\/\do\-}
+\makeatother
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\SIZE}{\mathsf{SIZE}}
+\newcommand{\MCSP}{\mathrm{MCSP}}
+\newcommand{\GapMCSP}{\mathrm{Gap\text{-}MCSP}}
+\newcommand{\Bin}{B_2}
+\newcommand{\DM}{\mathsf{DM}}
+\newcommand{\code}[1]{{\normalfont\small\nolinkurl{#1}}}
+
+\title{\textbf{Unrestricted Circuit Lower Bounds Beyond $2N$\\for Exact Sparse MCSP and Gap-MCSP}}
+\author{Tom Thistlethwaite\thanks{\textcopyright\ 2026 Tom Thistlethwaite. Licensed under
+\href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International}.}}
+\date{Version 3 \enspace\textbar\enspace 6 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that exact sparse Minimum Circuit Size Problem (MCSP) requires more than two gates per truth-table bit in the unrestricted full binary basis. For $N=2^n$ and inner size threshold $s=\lceil n^{5/3}\rceil$, the lower bound is
+\[
+  \left(2+\frac{\log_2 7-2}{14}-o(1)\right)N.
+\]
+The result holds across a range of thresholds and for the promise problem with exponential thresholds. The proof constructs a small family of cheap truth tables that survives successive restrictions. Local polynomial certificates control how much a circuit can shrink without accepting too many tables. The same bound applies to probabilistic circuits that reject every NO instance with certainty and reject each YES instance with probability at most $1/N$. The deterministic result and the finite transfer to probabilistic circuits are formalized in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+
+An $n$-variable Boolean function is specified by a truth table of length $N=2^n$. The Minimum Circuit Size Problem asks whether the function has a circuit of size at most a threshold $s$. In this paper the threshold is fixed for each input length. We call the circuit for the function the \emph{inner} circuit and the circuit that reads its truth table the \emph{outer} circuit. Our lower bound counts gates of the outer circuit over the full binary basis $\Bin$, with arbitrary depth and fan-out.
+
+Why is $2N$ a meaningful benchmark? The two constant truth tables $0^N$ and $1^N$ are cheap inner functions. The outer circuit that recognizes just these two strings tests whether all its input bits are equal. XOR each adjacent pair, then take the negation of their OR. This costs $(N-1)+(N-2)=2N-3$ binary gates. A proof that requires acceptance only of these two tables, even with exact rejection outside a sparse catalog, therefore has a ceiling at $2N-3$~\cite{Schnorr1976}. To exceed it we use a larger family of cheap tables and control what happens to that family as gates are removed.
+
+\subsection{Main results}
+
+Let
+\[
+  \lambda_* = 2+\frac{\log_2 7-2}{14} = 2.057668\ldots
+\]
+We allow two inner size measures. The first uses De Morgan circuits with charged AND, OR, NOT, and constant gates. The second uses circuits over the full binary basis. Write $\MCSP[s]$ for the exact size test, and $\GapMCSP[a,t]$ for the promise problem that accepts every table of inner size at most $a$ and rejects every table of inner size greater than $t$.
+
+\begin{theorem}[Exact sparse MCSP]\label{thm:exact-mcsp}
+Fix an integer $k\ge 2$ and a rational $\lambda<\lambda_*$. For all sufficiently large $n$ and every integer threshold $s$ with
+\[
+  \lceil n^{5/3}\rceil \;\le\; s \;\le\; 2^{n-\lfloor n/k\rfloor},
+\]
+every deterministic $\Bin$-circuit computing $\MCSP[s]$ has at least $\lambda N$ gates.
+\end{theorem}
+
+The range includes $s=\lceil n^{7/4}\rceil$. For any fixed $0<\beta<1$, it also includes $s=2^{\lfloor\beta n\rfloor}$ by choosing $k$ with $\beta\le 1-1/k$. Section~\ref{sec:descent} gives a second version with lower limit $C_\lambda n^{8/5}$ for a constant $C_\lambda$. The upper limit is essential because for large enough $s$ the test accepts every table.
+
+\begin{theorem}[Gap-MCSP at exponential thresholds]\label{thm:main}
+Fix a rational $0<\beta<1$, an integer $c\ge 1$, and a rational $\lambda<\lambda_*$. Put $t=2^{\lfloor\beta n\rfloor}$ and $a=\lfloor t/(cn)\rfloor$. For all sufficiently large $n$, every deterministic $\Bin$-circuit solving $\GapMCSP[a,t]$ has at least $\lambda N$ gates.
+\end{theorem}
+
+\begin{corollary}[An exact rational bound]\label{cor:rational}
+In Theorems~\ref{thm:exact-mcsp} and~\ref{thm:main}, the bound holds with $\lambda=72/35=2+2/35$. Indeed, $2^{14}<7^5$.
+\end{corollary}
+
+\begin{corollary}[Probabilistic circuits with perfect soundness]\label{cor:perfect-soundness}
+In either theorem, consider a distribution over deterministic $\Bin$-circuits, with size measured by the maximum gate count in its support. If each NO instance is rejected with probability $1$ and each YES instance is rejected with probability at most $1/N$, the same $\lambda N$ lower bound holds. With perfect soundness and a fixed YES error less than $1/2$, the two constant tables already give a $(2-o(1))N$ bound.
+\end{corollary}
+
+The exact lower bound follows from a statement about sparse acceptance sets. For each fixed slope, the proof uses a list of at most $n^{O(1)}$ required YES tables. Every cheap table on the list has a short inner circuit. Any outer circuit accepting the entire list into a sufficiently small catalog obeys the lower bound. The list is chosen independently of the outer circuit, which lets us fix the random coins in Corollary~\ref{cor:perfect-soundness}. Section~\ref{sec:descent} gives the quantitative statement.
+
+\subsection{Proof overview}
+
+The proof follows a sequence of outer circuits on fewer and fewer truth-table rows. At each stage it keeps two guarantees. The circuit accepts a prescribed list of cheap patterns on the surviving rows, and all accepted strings lie in a catalog whose size never increases. The list consists of two constants and tables from a bounded-independence sampler, together with versions in which a few masks overwrite selected rows. A suitable mask restriction leaves a shorter list of the same form.
+
+To find a restriction that saves enough gates, we separate the raw-input XOR gates from the rest of the circuit and partition the remaining gates along a spanning tree. Each piece has a small local record of the bits it exchanges with other pieces. A low-degree polynomial can certify that a piece keeps its part of the record. Multiplying these polynomials gives a certificate on the original rows, even when pieces read overlapping sets of rows.
+
+For example, consider two pieces that both receive $x_2$, one testing $x_1=x_2$ and one testing $x_2=x_3$. At the all-zero input they both pass. Over $\F_2$ the two certificates are $1+x_1+x_2$ and $1+x_2+x_3$. Their product has degree at most two and is $1$ exactly when both tests pass. The shared row $x_2$ causes no problem. With four input rows, including a free $x_4$, this certificate accounts for $2^{4-2}=4$ accepted strings. In the general proof, low degree forces large support by the same degree-versus-support inequality.
+
+An averaging argument bounds the total degree of the certificate at a suitable accepted table. Sparse acceptance, in turn, forces this degree to be large. Combining that inequality with a count of gate types gives one of two ways to reduce the ratio of gates to surviving rows. The first fixes certain XOR values and recovers their omitted inputs from the others. The second pins input rows using a mask and accounts for the resulting gate savings. Above a cutoff width, at least one move applies. A constant number of moves would take a circuit with fewer than $\lambda N$ gates below the two-constant lower bound while leaving a fixed fraction of its rows, yielding a contradiction.
+
+Section~\ref{sec:sampler} prices the required YES tables. Sections~\ref{sec:partition} and~\ref{sec:isolation} prove the certificate bound. Sections~\ref{sec:census} and~\ref{sec:descent} turn it into gate savings and derive the theorems.
+
+\subsection{Relation to prior work}
+
+Chen, Li, and Yang prove a $2N-2$ lower bound for probabilistic $\Bin$-circuits with error below $1/(2N^2)$ for a different sparse language. They explicitly ask for an unconditional deterministic $(2-o(1))N$ bound for MCSP~\cite[Theorem~1.4, Corollary~4.11, and the discussion after Theorem~1.6]{CLY2022}. Wittcop gives a Lean-checked $(2-o(1))N$ bound for $\MCSP[n-1]$ using gate elimination and Hamming geometry~\cite{Wittcop2026}. Theorem~\ref{thm:exact-mcsp} establishes a fixed positive surplus over $2N$ in the threshold range beginning at $\lceil n^{5/3}\rceil$.
+
+The comparison concerns MCSP with unrestricted sharing. Larger linear coefficients are known for other explicit functions, for example the affine dispersers in \cite{FGHK2016,MishraSanthanam2026}. For MCSP, nearly cubic De Morgan formula bounds, nearly quadratic bounds for general formulas and branching programs, and exponential bounded-depth bounds apply to different outer models and specified threshold ranges~\cite{CKLM2020,GIIKKT2019}.
+
+At $s=\lceil n^{5/3}\rceil$, the exact catalog count in \eqref{eq:catalog-bound} gives
+\[
+  \log_2 |\mathrm{YES}_{\MCSP[s]}|
+  \;\le\; \log_2 B_s = O(s\log(n+s)).
+\]
+Equivalently, the YES set has size at most $N^{O((\log N)^{2/3}\log\log N)}$, which is smaller than $N^{\log N/\log\log N}$ for large $N$. This puts the example in Chen--Li--Yang's sparse regime. Their magnification argument needs a lower bound for probabilistic circuits that may accept NO instances in error. We discuss the distinction and the obstruction to using the fixed YES list for that task in Section~\ref{sec:limits}.
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+
+\section{Circuit model and counting}
+\label{sec:prelim}
+
+\subsection{Unrestricted binary circuits and promise problems}
+
+\begin{definition}[Unrestricted $\Bin$-circuit]
+An unrestricted binary circuit $C$ on $w$ inputs is a sequence of $s=\mathrm{size}(C)$ gates. Each gate computes one of the sixteen functions $\{0,1\}^2\to\{0,1\}$ on two wires, each of which is a raw input or the output of an earlier gate. An output selector chooses one wire, and an accepting predicate on that bit specifies which inputs the circuit accepts. The size counts the $s$ gates. Depth, wire reuse, and repeated operands are unrestricted.
+\end{definition}
+
+For outer circuits, constants and signs can be absorbed into subsequent gates or the output predicate. Normalization and trimming do this without increasing the size of a circuit computing a nonconstant decision. In the resulting circuit each remaining gate is \emph{essential}. It has distinct operands and its truth table depends on both. Such a gate is XOR or XNOR, or is an AND with possible input and output negations.
+
+A circuit $C$ is \emph{trimmed} if every internal gate has fan-out at least $1$ (counting gate operand slots plus the output selector). The \emph{internal fan-out excess} of a trimmed single-output circuit $C$ of size $s$ with total raw operand slots $D_{\mathrm{slots}} = \sum_{r=0}^{w-1} \mathrm{uses}(r)$ is
+\begin{equation}\label{eq:excess-def}
+  K \;=\; \sum_{g} \bigl(\mathrm{uses}(g) - 1\bigr) \;=\; s + 1 - D_{\mathrm{slots}},
+\end{equation}
+since $s$ binary gates have $2s$ operand slots in total, while the $s$ internal gate outputs plus the output selector account for $D_{\mathrm{slots}} + \sum_g \mathrm{uses}(g) = 2s + 1$ uses (when the selector is a gate).
+
+\begin{definition}[Truth-table encoding and $\GapMCSP$]
+For $n \ge 1$ and $N = 2^n$, identify each Boolean function $f \colon \{0,1\}^n \to \{0,1\}$ with its $N$-bit truth table $\mathrm{tt}(f) \in \{0,1\}^N$ via the standard bijection between $\{0,1\}^n$ and $[N] = \{0, \dots, N-1\}$. We consider two inner circuit measures for $f$:
+\begin{enumerate}[label=(\alph*)]
+  \item The \emph{De Morgan size} $\mathrm{cc}_{\DM}(f)$ counts constant gates, negations, binary AND gates, and binary OR gates. In particular, a standalone NAND can use an AND and a negation. The conventional $U_2$ basis charges one gate for NAND.
+  \item The \emph{full binary size} $\mathrm{cc}_{\Bin}(f)$ is the minimum number of $\Bin$-gates needed to compute $f$ as the value of the selected wire. A raw projection has size zero. A constant or a standalone negated projection uses one gate under this inner convention.
+\end{enumerate}
+For either inner basis and size thresholds $a \le t$, a single-output $\Bin$-circuit $C$ on $N$ inputs with accepting predicate $\mathrm{accept}$ \emph{solves $\GapMCSP[a, t]$} if:
+\begin{itemize}
+  \item (\emph{YES completeness}) $\mathrm{accept}(C(\mathrm{tt}(f)))$ holds for all $f$ with inner size at most $a$;
+  \item (\emph{strict-NO soundness}) whenever $\mathrm{accept}(C(x))$ holds, the function decoded from $x$ has inner size at most $t$.
+\end{itemize}
+\end{definition}
+
+For both inner bases, the number of $n$-variable Boolean functions of inner size at most $t$ is bounded by the explicit circuit-counting function (\code{circuitCountBound})
+\begin{equation}\label{eq:catalog-bound}
+  B_t \;=\; (t + 1)(n + t + 2) \cdot \bigl(16(n + t + 2)^2\bigr)^t,
+\end{equation}
+whose binary logarithm satisfies, for every $t \le 2^n$,
+\begin{equation}\label{eq:H-bound}
+  H + 1 \;:=\; \lfloor \log_2 B_t \rfloor + 1 \;\le\; 9(n + 1)(t + 1).
+\end{equation}
+Indeed, $n+t+2\le 2^{n+2}$ and $t+1\le 2^{n+2}$ give $B_t\le 2^{(2n+8)(t+1)}$. We use the convention that a nonempty catalog $\mathcal C$ has a floor-log bound $H$ if $\lfloor\log_2|\mathcal C|\rfloor\le H$, or equivalently $|\mathcal C|<2^{H+1}$. In particular, if $\mathcal C$ contains at least $2^j$ words for a nonnegative integer $j$, then $j\le H$.
+
+\subsection{Discrete Bernoulli rational amplification}
+
+To recover the full symbolic slope $2 + \frac{\log_2 7 - 2}{14}$ using purely exact integer arithmetic (with no real logarithms or $\varepsilon$-approximations), we amplify any strict integer power gap $2^p < 7^q$ to an explicit surplus of $+1$ in the exponent.
+
+\begin{lemma}[Discrete Bernoulli Amplification]\label{lem:bernoulli}
+For all integers $a \ge 0$ and $k \ge 1$,
+\[
+  a^k + k a^{k-1} \;\le\; (a + 1)^k.
+\]
+Consequently, for all positive integers $p, q$ with $2^p < 7^q$, letting $K_{\mathrm{amp}} = 2^p$, $p' = K_{\mathrm{amp}} p + 1$, and $q' = K_{\mathrm{amp}} q$, we have:
+\begin{enumerate}[label=(\roman*)]
+  \item $2^{p'} \le 7^{q'}$;
+  \item $p < 3q$ and $p' \le 3q'$;
+  \item whenever $14q \cdot s \le (26q + p) w$, we have $14q' \cdot s + w \le (26q' + p') w$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The first inequality follows by induction on $k \ge 1$: for $k = 1$, $a + 1 \le a + 1$; for the step $k \to k + 1$,
+\[
+  (a + 1)^{k+1} = (a + 1)^k a + (a + 1)^k \ge (a^k + k a^{k-1}) a + a^k = a^{k+1} + (k + 1) a^k.
+\]
+Now assume $2^p < 7^q$, so $K_{\mathrm{amp}} + 1 \le 7^q$ with $K_{\mathrm{amp}} = 2^p \ge 1$. Applying the inequality with $a = k = K_{\mathrm{amp}}$ gives
+\[
+  2^{p'} \;=\; 2 \cdot (2^p)^{K_{\mathrm{amp}}} \;=\; K_{\mathrm{amp}}^{K_{\mathrm{amp}}} + K_{\mathrm{amp}} \cdot K_{\mathrm{amp}}^{K_{\mathrm{amp}} - 1} \;\le\; (K_{\mathrm{amp}} + 1)^{K_{\mathrm{amp}}} \;\le\; (7^q)^{K_{\mathrm{amp}}} \;=\; 7^{q'}.
+\]
+For~(ii), $2^p < 7^q < 8^q = 2^{3q}$ implies $p \le 3q - 1$, so $p' = K_{\mathrm{amp}} p + 1 \le K_{\mathrm{amp}}(3q - 1) + 1 \le 3 K_{\mathrm{amp}} q = 3q'$. For~(iii), multiplying $14q \cdot s \le (26q + p) w$ by $K_{\mathrm{amp}}$ gives $14q' \cdot s \le (26q' + p' - 1) w$, and adding $w$ to both sides yields $14q' \cdot s + w \le (26q' + p') w$.
+\end{proof}
+
+\section{Constructing the required YES tables}
+\label{sec:sampler}
+
+The descent uses two finite lists chosen before seeing the outer circuit. A list of base tables approximates uniform bits on every small set of rows. A list of masks approximates a law that pins rows with low probability. Each required YES table is a base table with at most $d$ masks applied, where $d$ depends only on the target slope.
+
+\begin{definition}[Conjunction-polynomial base and dyadic mask populations]
+For integers $n \ge 1$, $b_{\mathrm{ord}} \ge 1$, and $h \ge 1$:
+\begin{enumerate}[label=(\roman*)]
+  \item Let $\mathcal{P}_{\mathrm{base}}(n, b_{\mathrm{ord}}) \subseteq \{0,1\}^{2^n}$ (\code{ParametricSampler.baseBits}) be the exact $2^{b_{\mathrm{ord}}}$-wise unbiased conjunction-polynomial sampler (\code{ConjunctionSampler.sampler n bOrder}): every truth table in $\mathcal{P}_{\mathrm{base}}$ is an XOR of indicator conjunctions of length at most $b_{\mathrm{ord}}$, giving exact $2^{b_{\mathrm{ord}}}$-wise uniformity on all distinct row tuples of size at most $2^{b_{\mathrm{ord}}}$ and De Morgan circuit size at most
+  \[
+    \mathrm{wordCost}(n, b_{\mathrm{ord}}) \;=\; 1 + (2n + 1)^{b_{\mathrm{ord}}} (2 b_{\mathrm{ord}} + 5).
+  \]
+  \item A dyadic mask $r$ leaves a row free or fixes it to one bit. Draw $h$ independent words from $\mathcal P_{\mathrm{base}}(n,1)$ and pin a row when all $h$ words take value $1$ there. Thus the pin probability is $1/Q$, where $Q=2^h$. Draw one more independent word for the pinned values. The resulting population $\mathcal P_{\mathrm{mask}}(n,h)$ has the following cylinder probability when all row coordinates in the two lists $\mathrm{free}$ and $\mathrm{fixed}$ are distinct and $|\mathrm{free}|+|\mathrm{fixed}|\le 2$. The probability of leaving every free row unpinned and matching every fixed row and bit is
+  \[
+    \frac{(Q - 1)^{|\mathrm{free}|}}{Q^{|\mathrm{free}| + |\mathrm{fixed}|} \cdot 2^{|\mathrm{fixed}|}}.
+  \]
+\end{enumerate}
+\end{definition}
+
+\subsection{A finite-field sampler with small circuits}
+\label{subsec:karatsuba}
+
+The conjunction-polynomial sampler suffices at exponential thresholds. Its gate budget depends on a degree set by the target slope. To obtain a subquadratic budget, we use the usual bounded-independence construction from fixed-degree polynomials over a finite field~\cite[Proposition~6]{BIR2026}. The field embeds the $n$ input bits, has degree $m=2\cdot 3^r\in[n,3n)$, and has a defining trinomial that lets us reduce a product in linear circuit size after Karatsuba multiplication~\cite{KaratsubaOfman1962}.
+
+\begin{theorem}[Cyclotomic trinomial fields]\label{thm:trinomial}
+For every integer $r \ge 0$, the cyclotomic trinomial
+\[
+  P_r(X) \;=\; X^{2 \cdot 3^r} + X^{3^r} + 1 \;\in\; \F_2[X]
+\]
+is irreducible over $\F_2$. Consequently, $\F_{2^m} := \F_2[X] / (P_r)$ is a finite field of order $2^m$ with $m = 2 \cdot 3^r$.
+\end{theorem}
+\begin{proof}
+We first establish a lifting-the-exponent lemma (\code{three_pow_dvd_two_pow_sub_one}): for all $r \ge 0$ and $d \ge 1$, $3^{r+1} \mid (2^d - 1)$ implies $2 \cdot 3^r \mid d$. Indeed, by induction on $r$, $2^{2 \cdot 3^r} = 1 + 3^{r+1} c_r$ with $3 \nmid c_r$: the base $r = 0$ is $2^2 = 1 + 3 \cdot 1$, and cubing gives
+\[
+  (1 + 3^{r+1} c_r)^3 \;=\; 1 + 3^{r+2}\bigl(c_r + 3^{r+1} c_r^2 + 3^{2r+1} c_r^3\bigr),
+\]
+whose parenthesized factor is congruent to $c_r \not\equiv 0 \pmod{3}$. For $r = 0$, $3 \mid (2^d - 1)$ forces $2 \mid d$ since $2^{2k+1} \equiv 2 \pmod{3}$. For the inductive step $r \to r + 1$, if $3^{r+2} \mid (2^d - 1)$, then $3^{r+1} \mid (2^d - 1)$ gives $d = 2 \cdot 3^r t$, so
+\[
+  2^d \;=\; (1 + 3^{r+1} c_r)^t \;\equiv\; 1 + t \cdot 3^{r+1} c_r \pmod{3^{r+2}}.
+\]
+Hence $3^{r+2} \mid t \cdot 3^{r+1} c_r$, so $3 \mid t c_r$; since $3 \nmid c_r$, we get $3 \mid t$ and thus $2 \cdot 3^{r+1} \mid d$.
+
+Now let $Q \mid P_r$ be an irreducible divisor of $P_r$ in $\F_2[X]$ of degree $d = \deg Q \ge 1$ (\code{exists_irreducible_dvd}). By the extended Euclidean algorithm in $\F_2[X]$ (\code{polyEgcd}), $\F_2[X]/(Q)$ is a finite field of size $2^d$; multiplying all $2^d - 1$ nonzero residues by any nonzero $a \in \F_2[X]/(Q)$ permutes the unit list and yields Fermat's Little Theorem $a^{2^d - 1} \equiv 1 \pmod Q$ (\code{fermat_poly}). Neither degree-$1$ polynomial ($X$ or $X + 1$) divides $P_r$, so $d \ge 2$ and $X \not\equiv 0 \pmod Q$.
+
+In $\F_2[X]$, $P_r(X)(X^{3^r} + 1) = X^{3^{r+1}} + 1$, so $Q \mid P_r$ gives $X^{3^{r+1}} \equiv 1 \pmod Q$. On the other hand, $X^{3^r} \not\equiv 1 \pmod Q$, since otherwise $0 \equiv P_r(X) \equiv 1 + 1 + 1 = 1 \pmod Q$. By the GCD exponent identity (\code{powMod_gcd}), $X^g \equiv 1 \pmod Q$ for $g = \gcd(3^{r+1}, 2^d - 1)$. Every divisor of $3^{r+1}$ either equals $3^{r+1}$ or divides $3^r$; the latter would force $X^{3^r} \equiv 1 \pmod Q$, impossible. Therefore $3^{r+1} \mid (2^d - 1)$, so lifting-the-exponent forces $2 \cdot 3^r \mid d$ and hence $d \ge 2 \cdot 3^r = \deg P_r$. Thus $P_r$ has no proper divisor of positive degree.
+\end{proof}
+
+\begin{theorem}[Karatsuba sampler with exact $K$-wise uniformity]\label{thm:karatsuba}
+For every $n \ge 1$ and $K \ge 0$, let $r = \mathrm{rankFor}(n)$ be the smallest integer with $m = 2 \cdot 3^r \ge n$ (so $n \le m < 3n$), and let $k = \mathrm{padLog}(n)$ be the smallest integer with $M = 2^k \ge m$ (so $M < 2m < 6n$). Identify each row index $i \in [2^n]$ with its degree-$<n$ polynomial in $\F_{2^m} = \F_2[X]/(P_r)$, and define the $Km$ generating columns
+\[
+  c_{j,\ell}(i) \;=\; \mathrm{bit}_0\!\bigl(X^\ell \cdot i^j \bmod P_r\bigr) \qquad (0 \le j < K,\; 0 \le \ell < m),
+\]
+Let $\mathcal P_{\mathrm{Kar}}(n,K)$ be the list of XORs of all subsets of these columns, with multiplicity when different subsets give the same word. Then the following properties hold.
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{Exact $K$-wise uniformity} (\code{sampler_kwise}): $\mathcal{P}_{\mathrm{Kar}}(n, K)$ is nonempty and exact $K$-wise unbiased on $\{0,1\}^{2^n}$.
+  \item \emph{Subquadratic De Morgan circuit size} (\code{sampler_hasCircuitSize}): every truth table $y \in \mathcal{P}_{\mathrm{Kar}}(n, K)$ has a concrete De Morgan DAG \code{Circuit n} of size at most
+  \[
+    \mathrm{karatsubaBudget}(n, K) \;=\; 53 K \cdot 3^k + 2.
+  \]
+  \item \emph{Exact integer exponent domination} (zero floating-point constants):
+  \begin{itemize}
+    \item $(3^k)^5 \le (6n)^8$ for all $n \ge 1$ (from $3^5 = 243 \le 256 = 2^8$);
+    \item for every fixed $K, A, B \in \N$, there exists $C \in \N$ such that $\mathrm{karatsubaBudget}(n, K) + A n + B \le s$ for all $n \ge 1$ and $s$ with $C n^8 \le s^5$;
+    \item for every fixed $K, A, B \in \N$, there exists $n_0 \in \N$ such that $\mathrm{karatsubaBudget}(n, K) + A n + B \le s$ for all $n \ge n_0$ and every $s$ with $n^5 \le s^3$ (and hence also every $s$ with $n^7 \le s^4$);
+    \item for all $n \ge 1$ and $K \ge 1$, $\mathrm{karatsubaBudget}(n,K)\le 1910 K(n+1)^2$.
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(i), shifting the population by the XOR of any subset of columns is a permutation of the list. Given any $1\le j\le K$ distinct row indices $z_0,u_1,\dots,u_{j-1}$, Lagrange interpolation over $\F_{2^m}$ gives the polynomial
+\[
+  L(Z) \;=\; \prod_{t=1}^{j-1} (Z + u_t)(z_0 + u_t)^{-1}.
+\]
+We have $L(z_0)=1$ and $L(u_t)=0$ for each $t$. Since $\deg L<K$, expanding the coefficients of $L$ in the field basis writes $i\mapsto\mathrm{bit}_0(L(i))$ as a subset XOR of the generating columns. Shifting by this word pairs the two values at $z_0$ while preserving every other specified bit. Inducting over the specified rows proves exact $K$-wise uniformity.
+
+For~(ii), every $y \in \mathcal{P}_{\mathrm{Kar}}(n, K)$ corresponds to fixed coefficients $a_0, \dots, a_{K-1} \in \F_{2^m}$ such that $y(x) = \mathrm{bit}_0(\sum_{j=0}^{K-1} a_j z^j \bmod P_r)$ where $z = \mathrm{assignmentIndex}(x) \in \F_{2^m}$. We compile a forward-indexed De Morgan DAG (\code{DagState}) directly into \code{Circuit n} with exact gate count equal to the number of emitted operations (\code{hasCircuitSize_of_dag}):
+\begin{enumerate}[label=\arabic*.]
+  \item Allocate two shared constants $0$ and $1$ ($2$ gates), and form the $M$-bit input vector $Z$ padded with zeros ($0$ gates).
+  \item Compute carryless multiplication of two $2^k$-bit vectors via recursive Karatsuba splitting (\code{exists_karatsubaMul}): at width $1$ ($k = 0$), $1$ AND gate suffices; at width $2^{k+1}$ ($h = 2^k$), forming $A_0 \oplus A_1$ and $B_0 \oplus B_1$ ($8h$ gates using $4$-gate De Morgan XORs), making $3$ recursive calls, computing $M = P_2 \oplus P_0 \oplus P_1$ ($16h$ gates), and assembling the middle two $h$-bit blocks ($8h$ gates) obeys the exact recurrence $T(0) = 1$, $T(k+1) = 3 T(k) + 32 \cdot 2^k$, whose closed form is $T(k) + 32 \cdot 2^k = 33 \cdot 3^k$, so $T(k) \le 33 \cdot 3^k$.
+  \item Reduce the $2M$-bit product modulo the $3$-term trinomial $P_r(X) = X^m + X^{m/2} + 1$ top-down from bit $2M - 1$ down to bit $m$ (\code{exists_trinomialReduce}): each high bit is XORed into offsets $-m/2$ and $-m$ ($8$ gates per bit), costing $8(2M - m) \le 16 M \le 16 \cdot 3^k$ gates.
+  \item Iteratively compute $P_0 = 1, P_1, \dots, P_{K-1}$ in $\F_{2^m}$ using at most $K$ Karatsuba-plus-reduction steps ($\le 49 K \cdot 3^k$ gates).
+  \item Since $\mathrm{bit}_0(a_j \cdot P_j \bmod P_r) = \bigoplus_{t=0}^{m-1} (P_j)_t \cdot \mathrm{bit}_0(a_j X^t \bmod P_r)$ is a fixed $\F_2$-linear combination of the wires of $P_j$, accumulate all active wires across $j < K$ and $t < m$ in at most $4 K m \le 4 K \cdot 3^k$ gates.
+\end{enumerate}
+Summing yields at most $53 K \cdot 3^k + 2$ De Morgan gates.
+
+For~(iii), since $3^5 = 243 \le 256 = 2^8$ and $2^k < 6n$, we have $(3^k)^5 = (3^5)^k \le (2^8)^k = (2^k)^8 \le (6n)^8$. Writing $\mathrm{karatsubaBudget}(n, K) + A n + B \le M_0 \cdot 3^k$ with $M_0 = 53 K + A + B + 2$ gives $(\mathrm{karatsubaBudget}(n, K) + A n + B)^5 \le M_0^5 6^8 n^8$, proving the $\frac{8}{5}$ bound with $C = M_0^5 6^8$. For $n \ge \max(1, C^3)$ and $n^5 \le s^3$, cubing gives $(C n^8)^3 = C^3 n^{24} \le n^{25} = (n^5)^5 \le s^{15} = (s^5)^3$, so $C n^8 \le s^5$. For $n \ge 1$, $n^7 \le s^4$ implies $(n^5)^4 = n^{20} \le n^{21} = (n^7)^3 \le s^{12} = (s^3)^4$ and hence $n^5 \le s^3$. Finally, $3^k \le 4^k = (2^k)^2 \le 36 n^2 \le 36(n+1)^2$ gives $53 K \cdot 3^k + 2 \le 1910 K (n+1)^2$ for all $n, K \ge 1$.
+\end{proof}
+
+\subsection{Sampling the lists and applying masks}
+
+Applying a mask to a table replaces the pinned entries and leaves the free entries as they were. Write $\mathrm{overlay}([r_1,\dots,r_\ell],b)$ for the table obtained by giving the masks priority in list order, with $b$ as the default. Each mask application costs $O_h(n)$ gates because it uses only samples from the degree-one population. The base table supplies the subquadratic term.
+
+\begin{proposition}[Empirical lists and their required YES tables]\label{prop:libraries}
+Let $h,K,\mathrm{den},d$ be positive integers with $K\ge 2$ and $\mathrm{den}\ge 8$. Let $\mathcal P_{\mathrm{base}}$ be any nonempty $K$-wise unbiased population on $\{0,1\}^{2^n}$ whose members have De Morgan circuit size at most $U_{\mathrm{base}}(n)\ge 1$. For all
+\[
+  n \;\ge\; \max\!\bigl(\mathrm{threshold}(3K, \mathrm{den}),\;\mathrm{threshold}(12, \mathrm{den}),\; 2\bigr),
+\]
+there exist nonempty lists $\mathcal B$ and $\mathcal R$, with entries from $\mathcal P_{\mathrm{base}}$ and $\mathcal P_{\mathrm{mask}}(n,h)$ respectively, with the following properties.
+\begin{enumerate}[label=(\roman*)]
+  \item $|\mathcal{B}| \le n^2$ and $|\mathcal{R}| \le n^2$.
+  \item For every pin list $\pi$ of at most $K$ row-bit pairs, the empirical fraction of $x \in \mathcal{B}$ matching $\pi$ agrees with the population fraction in $\mathcal{P}_{\mathrm{base}}$ within additive error $\frac{1}{\mathrm{den}}$ (\code{EmpiricalThinning.Close 1 den}).
+  \item For every cylinder $(\mathrm{free}, \mathrm{fixed})$ with $|\mathrm{free}| + |\mathrm{fixed}| \le 2$, the empirical fraction of $r \in \mathcal{R}$ in that cylinder agrees with the population fraction in $\mathcal{P}_{\mathrm{mask}}(n, h)$ within additive error $\frac{1}{\mathrm{den}}$.
+  \item Let $\mathcal{B}^+ = \{0^{2^n}, 1^{2^n}\} \cup \mathcal{B}$. For any sequence $r_1, \dots, r_\ell \in \mathcal{R}$ with $\ell \le d$ and any $b \in \mathcal{B}^+$, the overlay word $\mathrm{overlay}([r_1, \dots, r_\ell], b) \in \{0,1\}^{2^n}$ has De Morgan (and therefore also full-binary $\Bin$) circuit size at most
+  \[
+    U_{\mathrm{base}}(n) + d \cdot \mathrm{roundCostMask}(n, h).
+  \]
+  In particular, for $\mathcal{P}_{\mathrm{Kar}}(n, K)$, this menu budget is $\mathrm{karatsubaMenuBudget}(P, n) = 53 K \cdot 3^{\mathrm{padLog}(n)} + 2 + d \cdot \mathrm{roundCostMask}(n, h) = O_{K,h,d}(n^{\log_2 3})$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}[Proof sketch]
+There are at most $(2N+1)^K\le 2^{3Kn}$ base cylinders and $(N+1)^2(2N+1)^2\le 2^{12n}$ mask cylinders. Sampling with replacement gives empirical lists. The finite thinning argument bounds the discrepancy on each cylinder by a variance estimate and independent blocks, then uses a union bound over cylinders. With the stated thresholds it gives lists of length at most $n^2$. Each overlay round adds an indicator-mask circuit, a value circuit, and a selector on their outputs. This costs $\mathrm{roundCostMask}(n,h)\le(28h+14)n+(18h+14)$ gates. The base costs at most $U_{\mathrm{base}}(n)$ gates, including either constant table. A De Morgan circuit compiles into $\Bin$ at the same gate count.
+\end{proof}
+
+For any injection $\iota\colon[w]\hookrightarrow[2^n]$, let $\mathcal M_k(\iota)$ be the list of words $i\mapsto\mathrm{overlay}(\vec r,b)(\iota(i))$ built from a base $b\in\mathcal B^+$ and $k\le d$ slots, each holding a mask from $\mathcal R$ or a no-op. The list counts repeated words with multiplicity. Its length satisfies
+\begin{equation}\label{eq:menu-len}
+  |\mathcal{M}_k(\iota)| \;=\; (|\mathcal{B}| + 2)(|\mathcal{R}| + 1)^k \;\le\; (n^2 + 2)(n^2 + 1)^d \;\le\; 2^{d+1}(n+1)^{2d+2}.
+\end{equation}
+Crucially, $\mathcal{M}_k(\iota)$ contains $0^w$, $1^w$, and every restricted base word $i \mapsto b(\iota(i))$ for $b \in \mathcal{B}$; it is monotone in $k$; it projects onto $\mathcal{M}_k(\iota \circ \iota')$ under any coordinate forgetting $\iota'$; and filling a mask $r \in \mathcal{R}$ lifts every word in $\mathcal{M}_k(\iota_{\mathrm{free}})$ into $\mathcal{M}_{k+1}(\iota)$ by prepending $r$ to the overlay list.
+
+\section{Partitioning the circuit after the raw-input XORs}
+\label{sec:partition}
+
+Let $e$ be a trimmed, essential, single-output $\Bin$-circuit on $w$ inputs. In the descent it accepts both constant tables at one output bit $\sigma$, which rules out selecting a raw wire. The partition below also allows a selected input label, which can occur after extracting the raw-input XORs.
+
+\subsection{Extracting the affine raw-pair front}
+
+Let $F$ be the number of physical gates in $e$ that are affine ($\mathrm{XOR}$ or $\mathrm{XNOR}$) and take both operands from the raw inputs $[w]$. Moving these $F$ gates to the front (\code{AffineFrontExtraction.extraction}) yields a trimmed single-output \emph{suffix} circuit $e_{\mathrm{suff}}$ with $u = s - F$ gates and $k$ live input labels $\ell_1, \dots, \ell_k$, where each $\ell_j$ is an affine form over $\F_2$ depending on at most two raw inputs (either a single raw input $x_r$ read directly by the suffix or an extracted raw-pair form $x_{r_1} \oplus x_{r_2} \oplus c$). In particular,
+\begin{equation}\label{eq:interface-len}
+  u + F \;=\; s, \qquad k \;\le\; F + w \;\le\; s + w,
+\end{equation}
+and $e(x) = e_{\mathrm{suff}}(\ell_1(x), \dots, \ell_k(x))$ for every $x \in \{0,1\}^w$.
+
+\subsection{Parametric spanning-tree partition of the suffix}
+
+Fix an integer cut parameter $m\ge 2$. Every live node other than the selected wire has an outgoing edge toward the output. Choosing one such edge per node gives a directed spanning tree $\mathcal T$ rooted at the selected wire. The $u+k-1$ tree edges account for that many of the $2u$ operand slots, leaving $u-k+1$ slots outside the tree. In particular $k\le u+1$. If the suffix selects an input label directly, trimming leaves $u=0$ and $k=1$. Its tree and its partition each consist of just that label.
+
+Process $\mathcal{T}$ bottom-up from the leaves (\code{piecesAt m}): maintain the open connected remainder at each node, and close a piece as soon as its remainder owns at least $m$ input labels; finally close whatever remainder reaches the root (which may own $0$ input labels).
+
+\begin{lemma}[Parametric Suffix Partition]\label{lem:partition}
+For every $m \ge 2$ and every trimmed single-output suffix $e_{\mathrm{suff}}$ with $u$ gates and $k$ live input labels, the resulting partition into pieces $P_1, \dots, P_L$ (\code{ParametricSuffixPartition.physical_bound_all}) satisfies:
+\begin{enumerate}[label=(\roman*)]
+  \item Every piece $P_i$ owns $m_i \le 2m - 2$ input labels, and $\sum_{i=1}^L m_i = k$. (A root remainder may have $m_L = 0$.)
+  \item The number of pieces satisfies $L \le \lfloor k / m \rfloor + 1$, and at most $\lfloor k / m \rfloor$ tree edges are cut.
+  \item Consequently, the total number $W$ of crossing operand slots between distinct pieces satisfies
+  \[
+    W \;\le\; u - k + 1 + \lfloor k / m \rfloor.
+  \]
+  \item Recording the value of every crossing wire at both its source piece and its consumer piece(s), plus the final output bit at the root piece, assigns each piece $P_i$ a local record $R_i$ of bit-length $r_i$ such that
+  \[
+    \sum_{i=1}^L r_i \;\le\; 2W + 1.
+  \]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+At any internal gate whose two child remainders have not yet been closed, each child owns at most $m - 1$ input labels, so their union owns at most $2m - 2$ input labels; closing immediately whenever the count reaches $m$ ensures every piece owns at most $2m - 2$ labels, and at most $\lfloor k / m \rfloor$ pieces can be closed before the root, yielding $L \le \lfloor k / m \rfloor + 1$. Each cut tree edge adds at most one crossing wire to the $u - k + 1$ non-tree operand slots, giving $W \le u - k + 1 + \lfloor k / m \rfloor$. Each crossing slot contributes at most two record entries (one outgoing at its source piece, one incoming at its target piece), plus $1$ for the final output selector, giving $\sum_i r_i \le 2W + 1$.
+\end{proof}
+
+\section{Polynomial certificates for the partition}
+\label{sec:isolation}
+
+We construct a polynomial certificate by multiplying one weight per piece. The product constrains the circuit output on its entire support. An inequality for the isolation degrees of points in each piece controls the degree of that product at a suitable accepted input.
+
+\subsection{Local isolation weights by \texorpdfstring{$\F_2$}{F2}-linear duality}
+
+For a nonempty subset $S \subseteq \F_2^h$ and a point $z \in S$, define the \emph{isolation degree} $d(S, z) \in \{0, \dots, h\}$ (\code{IsolationEntropy.isolationDegree}) to be the smallest integer $d$ for which there exists a multilinear polynomial $f \in \F_2[x_1, \dots, x_h]$ of degree at most $d$ satisfying $f(y) = \mathbf{1}_{y = z}$ for all $y \in S$. (When $h = 0$, $S = \{\emptyset\}$ and $d(S, \emptyset) = 0$.)
+
+\begin{lemma}[Dual Isolation Weight]\label{lem:dual-weight}
+For every $h \ge 0$, every nonempty $S \subseteq \F_2^h$, and every $z \in S$, there exists a function $w \colon \F_2^h \to \F_2$ (\code{IsolationEntropy.exists_dual_weight}) such that:
+\begin{enumerate}[label=(\roman*)]
+  \item $\supp(w) \subseteq S$ and $w(z) = 1$;
+  \item the algebraic normal form (ANF) degree of $w$ on the full cube $\F_2^h$ is at most $h - d(S, z)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+If $d = d(S, z) = 0$, then $S = \{z\}$ (since the constant $1$ isolates $z$ on $S$); taking $w = \mathbf{1}_z$ has $\supp(w) = \{z\} \subseteq S$, $w(z) = 1$, and $\deg(w) \le h = h - 0$. (This includes the $h = 0$ case, where $w \equiv 1$.)
+
+Now assume $d \ge 1$. Consider the $\F_2$-linear evaluation map sending each multilinear monomial $x^I = \prod_{j \in I} x_j$ with $|I| < d$ to its restriction $(x^I|_S) \in \F_2^S$. By minimality of $d$, the point indicator $\mathbf{1}_z \in \F_2^S$ does not lie in the span $V_{<d} \subseteq \F_2^S$ of these restricted monomials. By $\F_2$-linear duality (finite-dimensional Gaussian elimination on the incidence matrix of monomials of degree $< d$ against $S$), there exists a vector $w \in \F_2^S$ orthogonal to $V_{<d}$ with $\langle w, \mathbf{1}_z \rangle = 1$, i.e., $w(z) = 1$ and $\sum_{y \in S} w(y) y^I = 0$ for all $|I| < d$.
+
+Extend $w$ by zero outside $S$, so $\supp(w) \subseteq S$. For any subset $J \subseteq [h]$, the ANF coefficient of $w$ on the monomial $x^J$ over the full cube $\F_2^h$ is
+\[
+  \widehat{w}(J) \;=\; \sum_{y \in \F_2^h} w(y) \prod_{j \notin J} (1 + y_j) \pmod 2.
+\]
+Expanding $\prod_{j \notin J}(1 + y_j)$ produces a linear combination of monomials $y^I$ with $I \subseteq [h] \setminus J$, each having degree $|I| \le h - |J|$. Whenever $|J| > h - d$, every such monomial has degree $|I| < d$, so $\sum_{y \in S} w(y) y^I = 0$ and therefore $\widehat{w}(J) = 0$. Thus $\deg(w) \le h - d$.
+\end{proof}
+
+\subsection{Overlapping polynomial certificates on raw inputs}
+
+Return to the suffix partition $P_1,\dots,P_L$ from Lemma~\ref{lem:partition}. In each piece choose labels whose \emph{linear parts} form a basis of the linear parts of its owned input labels. The chosen labels form a local list $B_i=(\ell_{i,1},\dots,\ell_{i,b_i})$, with $b_i\le m_i\le 2m-2$. Every owned label is an affine combination of these labels. Their independent linear parts make the evaluation map $L_i\colon\{0,1\}^w\to\F_2^{b_i}$ surjective. Note that
+\[
+  b \;:=\; \sum_{i=1}^L b_i \;\le\; \sum_{i=1}^L m_i \;=\; k,
+\]
+and that the raw variables appearing in $B_i$ may overlap arbitrarily with those in $B_{i'}$ for $i \ne i'$.
+
+Fix a finite list $\mathcal A$ of accepted anchors and $y\in\mathcal A$, with $e(y)=\sigma$. Let $R_i(y)$ be the record of incident crossing bits and, if owned by $P_i$, the selected bit. Define the local fiber
+\[
+  S_i(y) \;=\; \{L_i(x):x\in\mathcal A,\ R_i(x)=R_i(y)\}.
+\]
+The fiber contains $z_i(y)=L_i(y)$. For each basis value in $S_i(y)$, simulating the piece with the recorded incoming bits reproduces its recorded outgoing bits and its selected bit, if any. Indeed, a sampled anchor with that basis value and record supplies a consistent simulation.
+
+\begin{lemma}[Overlapping Raw Certificate]\label{lem:overlap-cert}
+For any anchor $y\in\mathcal A$, let $w_i\colon\F_2^{b_i}\to\F_2$ be the weight from Lemma~\ref{lem:dual-weight} for $(S_i(y),z_i(y))$. Define
+\[
+  P_y(x) \;=\; \prod_{i=1}^L w_i\!\bigl(L_i(x)\bigr).
+\]
+Then:
+\begin{enumerate}[label=(\roman*)]
+  \item $P_y(y) = 1$ and $\deg(P_y) \le \sum_{i=1}^L \bigl(b_i - d(S_i(y), z_i(y))\bigr)$.
+  \item Every $x \in \supp(P_y)$ satisfies $e(x) = \sigma$.
+  \item If the accepting set has floor-log bound $H$, then
+  \[
+    w \;\le\; H + \sum_{i=1}^L \bigl(b_i - d(S_i(y), z_i(y))\bigr).
+  \]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Since each coordinate of $L_i(x)$ is an affine (degree-$\le 1$) form in the raw variables $x$, substituting $L_i(x)$ into $w_i$ cannot increase polynomial degree, so $\deg(w_i \circ L_i) \le b_i - d(S_i(y), z_i(y))$. Multiplying over $i = 1, \dots, L$ gives $\deg(P_y) \le \sum_i (b_i - d(S_i(y), z_i(y)))$, and $P_y(y) = \prod_i w_i(z_i(y)) = 1$.
+
+To verify~(ii), fix $x\in\supp(P_y)$. For every $i$, $L_i(x)\in S_i(y)$, so the local simulation with those labels and the recorded incoming bits matches the record on every outgoing wire. Compare the actual evaluation on $x$ with these simulations, starting at the input labels and proceeding in topological gate order. An owned input label has the value determined by $L_i(x)$, including when the label is read in another piece. At each gate, operands from its own piece agree by induction. Operands from other pieces agree with the recorded values because their sources have already been evaluated. Thus the gate also agrees with its local simulation. This proves that $e(x)=\sigma$, even if contracting the pieces would create a cycle.
+
+For~(iii), choose a degree-$D$ monomial $x^I$ of the nonzero multilinear polynomial $P_y$. Fixing the $w-D$ variables outside $I$ arbitrarily leaves the coefficient of $x^I$ equal to one. On each such fixing there is at least one input at which $P_y=1$. Therefore $|\supp(P_y)|\ge 2^{w-D}$. As its support lies in the accepting set, taking floor logarithms gives $w-D\le H$.
+\end{proof}
+
+\subsection{Kraft inequality and exact rational isolation-entropy bound}
+
+We now show that averaging over the empirical base sample $\mathcal{B}$ selects an anchor $y \in \mathcal{B}$ for which $\sum_i d(S_i(y), z_i(y))$ is large.
+
+\begin{lemma}[Isolation-Degree Kraft Inequality]\label{lem:kraft}
+For every $h \ge 0$, every $S \subseteq \F_2^h$, and every $q \in (0, 1)$,
+\[
+  \sum_{z \in S} q^{d(S, z)} \;\le\; (1 + q)^h.
+\]
+At $q=1/7$ this yields the integer inequality used in the formalization.
+\begin{equation}\label{eq:kraft-7}
+  \sum_{z \in S} 7^{\,h - d(S, z)} \;\le\; 8^h.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For each integer $t \in \{0, \dots, h\}$, let $A_t = \{z \in S : d(S, z) \le t\}$. Each $z \in A_t$ admits a polynomial $f_z$ of degree at most $t$ satisfying $f_z(z') = \mathbf{1}_{z' = z}$ for all $z' \in S$. The restrictions $\{f_z|_S : z \in A_t\}$ are linearly independent in the space of evaluated polynomials of degree at most $t$ on $S$, whose dimension is at most $\sum_{\ell = 0}^t \binom{h}{\ell}$. Thus $|A_t| \le \sum_{\ell = 0}^t \binom{h}{\ell}$ for all $0 \le t \le h$.
+
+Multiplying by $q^t (1 - q)$ for $0 \le t \le h - 1$ and by $q^h$ for $t = h$, and summing by parts gives
+\begin{align*}
+  \sum_{z \in S} q^{d(S, z)}
+  &\;=\; (1 - q) \sum_{t = 0}^{h - 1} |A_t| q^t + |A_h| q^h \\
+  &\;\le\; (1 - q) \sum_{t = 0}^{h - 1} \sum_{\ell = 0}^t \binom{h}{\ell} q^t + \sum_{\ell = 0}^h \binom{h}{\ell} q^h
+  \;=\; \sum_{\ell = 0}^h \binom{h}{\ell} q^\ell \;=\; (1 + q)^h.
+\end{align*}
+Multiplying both sides at $q = \frac{1}{7}$ by $7^h$ yields~\eqref{eq:kraft-7}.
+\end{proof}
+
+In information-theoretic terms, setting $\kappa = \log_2 7$ and $\theta = \log_2 \frac{8}{7}$ gives $\kappa - 1 + \theta = 2$, and nonnegativity of relative entropy against the sub-probability weights $8^{-h} 7^{h - d(S, z)}$ yields $H_2(Z) \le \kappa\,\E[d(S, Z)] + \theta h$. To eliminate all floating-point or real-logarithm steps completely, we work directly with the exact product of integer powers over the finite sample $\mathcal{B}$.
+
+\begin{proposition}[Exact Physical Suffix Isolation Bound]\label{prop:isolation-entropy}
+Fix integers $m\ge 2$, $j\ge 1$, and $p,q\ge 1$ with $2^p\le 7^q$. Take an empirical sample $\mathcal B$ as in Proposition~\ref{prop:libraries}(ii), with $K\ge 4m-4$ and $\mathrm{den}\ge 2j\cdot 2^{4m-4}$. Let $\iota\colon[w]\hookrightarrow[2^n]$ be injective and let $e$ be a trimmed single-output $\Bin$-circuit accepting all restricted base words $i\mapsto x(\iota(i))$ for $x\in\mathcal B$. Suppose the accepting set has floor-log bound $H$. If $u=\mathrm{size}(e_{\mathrm{suff}})$ and $k$ is the number of live suffix input labels, then
+\begin{equation}\label{eq:phys-suff}
+  p \cdot w \;\le\; 2 q \cdot u + p \cdot H + q \cdot \left(2\lfloor k/m \rfloor + 3 + \left\lfloor \frac{\lfloor k/m \rfloor + 1}{j} \right\rfloor + 1\right).
+\end{equation}
+\end{proposition}
+\begin{proof}
+If both output bits are accepting, then $H\ge w$ and the inequality holds from its $pH$ term. Otherwise the restricted base words all have the same output bit and serve as $\mathcal A$ in Lemma~\ref{lem:overlap-cert}.
+
+Partition $e_{\mathrm{suff}}$ as in Lemma~\ref{lem:partition}. The local map $L_i$ is surjective and reads at most $2b_i\le 4m-4$ raw rows. On uniformly random bits its output is therefore uniform. Apply the cylinder discrepancy to each assignment of the rows read by $L_i$. Every $z\in\F_2^{b_i}$ occurs on at most
+\[
+  \mathrm{count}_{\mathcal{B}}\!\bigl(L_i(x) = z\bigr) \;\le\; |\mathcal{B}| \cdot 2^{-b_i} \left(1 + \frac{2^{4m-4}}{\mathrm{den}}\right)
+\]
+elements of $\mathcal{B}$. Since $\mathrm{den} \ge 2j \cdot 2^{4m - 4}$, we have $1 + \frac{2^{4m-4}}{\mathrm{den}} \le 1 + \frac{1}{2j}$.
+
+For each piece $P_i$, summing $7^{b_i - d(S_i(x), L_i(x))}$ over all $x \in \mathcal{B}$ grouped by the realized $r_i$-bit record $R_i(x) = \rho$ and the basis value $L_i(x) = z \in S_i(\rho)$ gives, by~\eqref{eq:kraft-7},
+\begin{align*}
+  \sum_{x \in \mathcal{B}} 7^{b_i - d(S_i(x), L_i(x))}
+  &\;\le\; \sum_{\rho \in \{0,1\}^{r_i}} \sum_{z \in S_i(\rho)} \mathrm{count}_{\mathcal{B}}(L_i = z) \cdot 7^{b_i - d(S_i(\rho), z)} \\
+  &\;\le\; |\mathcal{B}| \left(1 + \frac{1}{2j}\right) 2^{r_i} \cdot 2^{-b_i} \cdot 8^{b_i}
+  \;=\; |\mathcal{B}| \left(1 + \frac{1}{2j}\right) 2^{2 b_i + r_i}.
+\end{align*}
+(Note that if $b_i = 0$, the bound holds directly since $d = 0$ and $\sum_{x \in \mathcal{B}} 1 = |\mathcal{B}| \le |\mathcal{B}| (1 + \frac{1}{2j}) 2^{r_i}$.)
+
+Now let $E(x)=\sum_i(b_i-d(S_i(x),L_i(x)))$ and let $E_{\min}$ be its minimum over $\mathcal B$. Apply AM--GM over the sample separately for each piece, then multiply the inequalities. The product of geometric means is at least $7^{E_{\min}}$. Thus
+\[
+  7^{E_{\min}}
+  \;\le\; \left(1 + \frac{1}{2j}\right)^L \cdot 2^{\sum_{i=1}^L (2 b_i + r_i)}.
+\]
+Since $(1 + \frac{1}{2j})^j \le 2$ (as $(2j + 1)^j \le 2 (2j)^j$ holds for every $j \ge 1$ because $(1 + \frac{1}{2j})^j \le e^{1/2} < 2$, proved in Lean by elementary integer induction), we have $(1 + \frac{1}{2j})^L \le 2^{\lfloor L / j \rfloor + 1}$. Therefore there exists an anchor $y \in \mathcal{B}$ satisfying
+\begin{equation}\label{eq:exact-7-bound}
+  7^{E(y)} \;\le\; 2^{\,2b + \sum_i r_i + \lfloor L / j \rfloor + 1}.
+\end{equation}
+Raising~\eqref{eq:exact-7-bound} to the $q$-th power and using $2^p \le 7^q$ yields
+\[
+  2^{\,p E(y)} \;\le\; 7^{\,q E(y)} \;\le\; 2^{\,q \left(2b + \sum_i r_i + \lfloor L/j \rfloor + 1\right)},
+\]
+so $p E(y) \le q \bigl(2b + \sum_i r_i + \lfloor L/j \rfloor + 1\bigr)$. By Lemma~\ref{lem:partition}, $b \le k$, $\sum_i r_i \le 2W + 1 \le 2u - 2k + 3 + 2\lfloor k/m \rfloor$, and $L \le \lfloor k/m \rfloor + 1$; the $-2k$ cancels $2b \le 2k$ cleanly, giving
+\[
+  2b + \sum_{i=1}^L r_i + \lfloor L/j \rfloor + 1 \;\le\; 2u + 2\lfloor k/m \rfloor + 3 + \left\lfloor \frac{\lfloor k/m \rfloor + 1}{j} \right\rfloor + 1.
+\]
+Finally, combining this with Lemma~\ref{lem:overlap-cert}(iii), namely $w \le H + E(y)$, yields $p w \le p H + p E(y)$ and hence~\eqref{eq:phys-suff}.
+\end{proof}
+
+\section{Gate counts and fan-out}
+\label{sec:census}
+
+Let $w$ be the width at a descent stage. The required list $\mathcal M$ contains $0^w$, $1^w$, and the restricted base list $\mathcal B_w$. The catalog $\mathcal C$, of floor-log bound $H<w-2$, contains every input accepted by the current circuit $d_0$.
+
+\subsection{The lexicographic extremizer and same-raw normalization}
+
+Among all trimmed single-output $\Bin$-circuits $e$ and output bits $\sigma \in \{0,1\}$ that accept every $x \in \mathcal{M}$ with output $\sigma$ and satisfy $e(x) = \sigma \implies x \in \mathcal{C}$, choose $(e, \sigma)$ minimizing the triple
+\[
+  \bigl(\mathrm{size}(e),\; \mathrm{var}(\mathcal{M}, e),\; K(e)\bigr)
+\]
+in lexicographic order (\code{CircuitExtremizer.LexMin}), where $\mathrm{var}(\mathcal{M}, e)$ is the number of internal gates of $e$ whose output bit is nonconstant across $\mathcal{M}$ and $K(e)$ is the internal fan-out excess~\eqref{eq:excess-def}. Because $d_0$ (after normalization and trimming) is a candidate, $\mathrm{size}(e) \le \mathrm{size}(d_0)$. Moreover, $e$ is automatically \code{SignedMinimum} for its own Boolean function, so applying the size-preserving same-raw normalization of \code{SameRawPorts.normalize_pin_bound} produces an equivalent essential, trimmed, lexicographically minimal circuit (still denoted $e$) with the same gate count, the same pointwise gate-value vector (hence the same $\mathrm{var}(\mathcal{M}, e)$), non-increasing excess $K(e)$, no same-raw successor conflicts, and the physical Hall pin-matching bound holding simultaneously for every empirical mask family.
+
+\subsection{Physical census alignment}
+
+On the normalized extremizer $e$ of size $s = \mathrm{size}(e)$, recall the physical gate counts:
+\begin{itemize}
+  \item $F$: affine raw-pair gates ($\mathrm{XOR}/\mathrm{XNOR}$ reading two raw inputs); $u = s - F$;
+  \item $Q$: nonlinear raw-pair gates (reading two raw inputs); $R = F + Q$ (all two-raw gates);
+  \item $G$: nonlinear gates reading at least one raw input;
+  \item $J$: mixed gates (reading exactly one raw input and one computed gate);
+  \item $D_{\mathrm{slots}}$: total raw operand slots; $K = s + 1 - D_{\mathrm{slots}}$.
+\end{itemize}
+
+\begin{lemma}[Circuit Census Alignment]\label{lem:census-align}
+On the normalized extremizer $e$ (\code{CircuitExtremizer.circuit_census_alignment}):
+\begin{enumerate}[label=(\roman*)]
+  \item $D_{\mathrm{slots}} + K = s + 1$, $R = F + Q$, $D_{\mathrm{slots}} = 2F + 2Q + J$, and $u + F = s$;
+  \item $2u + 1 = s + K + J + 2Q$;
+  \item $2w + J \le s + K + 2G + 2H + 1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Part~(i) follows from counting raw slots by gate type and \eqref{eq:excess-def}. Substituting $2F=s+1-K-2Q-J$ into $2u=2s-2F$ gives part~(ii).
+
+For part~(iii), let $N_{\mathrm{nl}}$ be the number of nonlinear gates. The indicator of the final output value $\sigma$ starts as $1+z_{\mathrm{out}}+\sigma$ in formal wire variables over $\F_2$. Substitute the gate polynomials in reverse topological order, reducing to multilinear form after each substitution. At the step for wire $z_g$, write the polynomial as $A+z_g B$ with $A$ and $B$ not involving $z_g$. An affine gate does not increase the degree, and a nonlinear gate increases it by at most one because its polynomial has degree two. The resulting indicator on the raw rows has degree at most $N_{\mathrm{nl}}+1$ and is nonzero because $\mathcal M$ contains accepted inputs. The support bound from Lemma~\ref{lem:overlap-cert} and the catalog bound give $w\le N_{\mathrm{nl}}+H+1$.
+
+Counting each gate by whether it is nonlinear and whether it reads zero, one, or two raw slots gives
+\[
+  2N_{\mathrm{nl}}+D_{\mathrm{slots}}+J\le 2s+2G.
+\]
+Combine this with $2w\le 2N_{\mathrm{nl}}+2H+2$ and substitute $D_{\mathrm{slots}}=s+1-K$ to obtain part~(iii).
+\end{proof}
+
+\subsection{Bounding excess via Rewrites A, B, and C}
+
+Call a raw input $r \in [w]$ \emph{unused} if $\mathrm{uses}(r) = 0$ and \emph{private} if $\mathrm{uses}(r) = 1$. Let $Z$ be the number of unused raw inputs and $P$ the number of private raw inputs. Counting raw uses by multiplicity gives
+\begin{equation}\label{eq:2w-slots}
+  2w \;\le\; D_{\mathrm{slots}} + P + 2Z.
+\end{equation}
+Any unused raw input can be flipped freely without altering the output of $e$; starting from $0^w$, flipping any subset of the $Z$ unused coordinates produces $2^Z$ distinct accepted inputs in $\mathcal{C}$, so $Z \le H$ (\code{unused_raw_count_le}).
+
+Each private raw input occupies one operand slot. We bound the total number of such slots using five counts. A gate with two private raw slots can contribute to two of the counts.
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Private mixed nonlinear gates} ($g$ nonlinear, one private raw $r$, one computed side $S \ge w$):
+  Suppose $S$ never takes the disabling bit of $g$ on $\mathcal{M}$. Then on $\mathcal{M}$, $g$ reduces to a signed identity on $r$. Bypassing $g$ (forwarding the signed literal $r$ to all readers of $g$) and conjoining the enabling test for $S$ with the circuit output (\emph{Rewrite~A}, \code{PrivateGateRewrites.private_mixed_nonlinear_disabled}) preserves acceptance of $\mathcal{M}$ and soundness into $\mathcal{C}$ at the exact same gate count $s$, while turning the new output gate constant on $\mathcal{M}$ and removing one varying gate (if $g$ varied, or saving a gate if $g$ was constant), contradicting lexicographic minimality! Hence every private mixed nonlinear gate is disabled at some $x \in \mathcal{M}$. At any fixed $x \in \mathcal{M}$, all private raws of gates disabled at $x$ can be flipped independently without changing $e(x) = \sigma$, so at most $H$ such gates are disabled at $x$. Summing over $x \in \mathcal{M}$ yields at most $|\mathcal{M}| H$ private mixed nonlinear gates.
+  \item \emph{Doubly private raw-pair XOR gates.} Simultaneously flipping both private inputs at $0^w$ preserves the gate value. If there are $d$ such gates, the independent flips give $2^d$ accepted inputs, so $d\le H$. Charge one slot per gate here. The other slot is counted with the varying XORs below.
+  \item \emph{Private raw-pair nonlinear gates} ($g$ nonlinear, two raw operands with at least one private raw):
+  Selecting one private raw $r$ of $g$, its sibling raw $r' \ne r$ takes the disabling bit of $g$ on at least $\frac{1}{4}$ of the restricted empirical base sample $\mathcal{B}_w$ (by Proposition~\ref{prop:libraries}(ii) with $\mathrm{den} \ge 4$, \code{base_single_lower}). At each $x \in \mathcal{B}_w$, at most $H$ such gates can be disabled simultaneously (since their private raws are distinct and freely flippable). Averaging over $\mathcal{B}_w$ bounds the number of such gates by $4H$ (\code{private_raw_pair_nonlin_le}), contributing at most $8H$ private raw slots.
+  \item \emph{Varying private XOR gates} ($g$ affine, reading at least one private raw $r$, and varying across $\mathcal{M}$):
+  Let $V$ be the number of such gates (note that any raw-pair XOR with one private raw and one shared raw must vary on $\mathcal{B}_w$, since $\mathcal{B}_w$ hits all four bit combinations on every distinct pair $(r_1, r_2)$ by \code{base_pair_exists}). Trading each varying private XOR gate output for its private raw input defines an invertible triangular bijection on $\{0,1\}^w$ (\code{PrivateXorProjection.Chart.deleted_gate_bound}) that deletes all $V$ gates while keeping the transformed menu varying on every coordinate! Applying the finite varying-anchor bound (\code{TwoAnchorGap.varying_list_finite}) yields
+  \begin{equation}\label{eq:varying-bound}
+    \bigl(2w + V - s\bigr)_+^2 \;\le\; 100 w (|\mathcal{M}| H + 1).
+  \end{equation}
+  \item \emph{Menu-constant private mixed XOR gates} ($g$ affine, one private raw $r$, one computed side $S \ge w$, constant on $\mathcal{M}$):
+  Let $T = |\mathrm{constPrivMixedXors}|$ be the number of such gates.
+\end{enumerate}
+
+Now sum the number of private raw operand slots across all gates $g$ of $e$. Every raw-pair XOR gate varies on $\mathcal{B}_w \subseteq \mathcal{M}$ (by \code{base_pair_exists}), so a doubly private raw-pair XOR gate is counted once in class~(4) ($V$) and once in class~(2) ($\le H$), covering its $2$ private raw slots by $1 + 1$; every singly private raw-pair XOR gate is counted once in $V$; every private raw-pair nonlinear gate contributes at most $2$ slots from class~(3) ($\le 8H$); and every mixed gate with a private raw contributes $1$ slot from class~(1) ($\le |\mathcal{M}| H$), class~(4) ($V$), or class~(5) ($T$). Therefore
+\[
+  P \;\le\; V + T + |\mathcal{M}| H + H + 8H \;=\; V + T + (|\mathcal{M}| + 9) H.
+\]
+Substituting $D_{\mathrm{slots}} = s + 1 - K$, $Z \le H$, and this bound on $P$ into~\eqref{eq:2w-slots} gives $K + 2w \le s + V + T + (|\mathcal{M}| + 11) H + 1$. Combining with~\eqref{eq:varying-bound} ($2w + V \le s + \mathrm{err}$ where $\mathrm{err} = (2w + V - s)_+$) eliminates $V$:
+
+\begin{proposition}[Physical Excess Bound]\label{prop:excess-bound}
+On the normalized extremizer $e$, there exists $\mathrm{err} \in \N$ with $\mathrm{err}^2 \le 100 w (|\mathcal{M}| H + 1)$ such that (\code{PrivateXorRewriteC.physical_excess_bound_aligned})
+\begin{equation}\label{eq:excess-bound}
+  K + 4w \;\le\; 2s + T + (|\mathcal{M}| + 11) H + 1 + \mathrm{err}.
+\end{equation}
+\end{proposition}
+
+We also establish the exact structural properties of every menu-constant private mixed XOR gate $g$ needed for Move~1 (\emph{Rewrites~B and~C}).
+
+\begin{proposition}[Structure of Menu-Constant Private Mixed XORs]\label{prop:pmx-struct}
+Every menu-constant private mixed XOR gate $g$ of the extremizer $e$ (with private raw $r < w$, computed side $S \ge w$, and constant menu value $c \in \{0,1\}$) satisfies (\code{PrivateXorRewriteC.const_priv_mixed_xor_structure}):
+\begin{enumerate}[label=(\roman*)]
+  \item $S$ varies across $\mathcal{M}$ (in fact, $S$ varies on $\{0^w, 1^w\}$ because $r$ flips between $0^w$ and $1^w$ while $g = r \oplus S \oplus c_0$ is constant on $\{0^w, 1^w\}$).
+  \item $g$ is not the output selector ($g \ne \mathrm{out}$), and $\mathrm{uses}(g) = 1$, so $g$ has a unique reader gate $q$ in $e$ (\emph{Rewrite~B}: if $\mathrm{uses}(g) \ge 2$, freezing $g \mapsto c$ in all readers saves at least two gates and re-attaching a single equality check against $g = c$ to the output saves at least one gate overall, contradicting size minimality).
+  \item $\mathrm{uses}(S) = 1$, so $g$ is the exclusive consumer of $S$ (\emph{Rewrite~C}: if $\mathrm{uses}(S) \ge 2$, since $S = r \oplus c \oplus c_0$ whenever $g = c$, we redirect every other read of $S$ to the signed raw $r$, bypass $q$ using $g = c$—note $q$ cannot be constant when $g = c$ without violating minimality—and re-attach the guard $g = c$ at the output with output polarity adjusted if $q = \mathrm{out}$; this preserves gate count $s$ and $\mathrm{var}(\mathcal{M})$ while strictly decreasing internal fan-out excess $K$, contradicting lexicographic minimality!).
+\end{enumerate}
+\end{proposition}
+
+\section{Descent and the lower bounds}
+\label{sec:descent}
+
+Fix any integers $p, q$ with $0 < q$, $2q < p$, and $2^p < 7^q$. Following Lemma~\ref{lem:bernoulli}, set the fixed descent constants (depending solely on $p$ and $q$, completely independent of $n$):
+\begin{align*}
+  K_{\mathrm{amp}} &= 2^p, & p' &= K_{\mathrm{amp}} p + 1, & q' &= K_{\mathrm{amp}} q, \\
+  m_{\mathrm{part}} &= 96 q', & K_{\mathrm{base}} &= 4 m_{\mathrm{part}}, & & \\
+  h_{\mathrm{pin}} &= \lfloor \log_2(2048 q') \rfloor + 1, & Q_{\mathrm{pin}} &= 2^{h_{\mathrm{pin}}} > 2048 q', & M_D &= 16 K_{\mathrm{amp}} Q_{\mathrm{pin}}, \\
+  D &= 14 q M_D = 224 q' Q_{\mathrm{pin}}, & r_{\mathrm{init}} &= (26q + p) M_D, & d &= (p - 2q) M_D + 1,
+\end{align*}
+and $\mathrm{den} = \max\!\bigl(2 \cdot 2^{4 m_{\mathrm{part}}},\, 1024 q' Q_{\mathrm{pin}}^2\bigr)$. Observe that $r_{\mathrm{init}} - d = 2D - 1$ identically, that $14 r_{\mathrm{init}} \le 29 D$ (since $p < 3q$), and that $D \cdot s \le r_{\mathrm{init}} \cdot w$ is equivalent to $14q \cdot s \le (26q + p) w$. Given $H$ and $L_{\max} = (|\mathcal{B}| + 2)(|\mathcal{R}| + 1)^d$, define the cutoff width
+\[
+  B \;=\; \max\!\Bigl(100 D^2 (H + 1),\; 230400 (q')^2 (L_{\max} H + 1),\; 640 q' (L_{\max} + 1)(H + 1),\; 128 q' + 100\Bigr).
+\]
+
+\subsection{The core dichotomy}
+
+\begin{lemma}[Census Dichotomy]\label{lem:dichotomy}
+Suppose $w > B$ and the normalized extremizer $e$ satisfies $14q \cdot s \le (26q + p) w$. Then (\code{IsolationDescent.census_dichotomy})
+\begin{equation}\label{eq:dichotomy}
+  w + 8 q' K \;\le\; 12 q' T + 4 q' (G + Q).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Since $p < 3q$, we have $s \le 3w$ and by~\eqref{eq:interface-len}, $k \le s + w \le 4w$. Eliminating $J$ between Lemma~\ref{lem:census-align}(ii) and~(iii) gives $2u + 2w \le 2s + 2K + 2(G + Q) + 2H$. Multiplying by $q'$ and adding Proposition~\ref{prop:isolation-entropy} (with $m = m_{\mathrm{part}}$, $j = 1$, and $p', q'$) eliminates $2q' u$:
+\[
+  (p' + 2q') w \;\le\; 2q' s + 2q' K + 2q'(G + Q) + (p' + 2q') H + q' \bigl(3 \lfloor k / m_{\mathrm{part}} \rfloor + 5\bigr).
+\]
+Now add $6q'$ times Proposition~\ref{prop:excess-bound} ($6q' K + 24q' w \le 12q' s + 6q' T + 6q'((|\mathcal{M}| + 11)H + 1 + \mathrm{err})$) and cancel $2q' K$:
+\[
+  (26q' + p') w + 4q' K \;\le\; 14q' s + 6q' T + 2q'(G + Q) + E_1 + E_2 + E_3,
+\]
+where:
+\begin{itemize}
+  \item $E_1 = 3q' \lfloor k / m_{\mathrm{part}} \rfloor \le \frac{3q' \cdot 4w}{96 q'} = \frac{w}{8}$;
+  \item $E_2 = 6q' \mathrm{err}$ satisfies $(8 E_2)^2 = 2304 (q')^2 \mathrm{err}^2 \le 230400 (q')^2 (|\mathcal{M}| H + 1) w \le w^2$ (since $w > B$), so $8 E_2 \le w$;
+  \item $E_3 = (p' + 2q') H + 5q' + 6q'((|\mathcal{M}| + 11)H + 1) \le 80 q' (|\mathcal{M}| + 1)(H + 1) \le \frac{w}{8}$ (using $p' \le 3q'$ and $w > B$).
+\end{itemize}
+Thus $2(E_1 + E_2 + E_3) \le \frac{3}{4} w \le w$. Substituting Lemma~\ref{lem:bernoulli}(iii), $14q' s + w \le (26q' + p') w$, yields $w + 4q' K \le 6q' T + 2q'(G + Q) + (E_1 + E_2 + E_3)$; doubling both sides and cancelling $w$ gives~\eqref{eq:dichotomy}.
+\end{proof}
+
+\subsection{Move 1: Private-XOR forest projection}
+
+\begin{proposition}[Move 1: Private-XOR Forest Projection]\label{prop:move1}
+Suppose $w>B$, $Ds\le zw$ for some integer $z\le r_{\mathrm{init}}$, and $w\le 24q'T$. Then there exist $v\in\N$, an injection $\iota_{\mathrm{child}}\colon[w-v]\hookrightarrow[w]$, and a single-output $\Bin$-circuit $d'$ on $w'=w-v$ inputs. It accepts every projected menu word in $\mathcal M_k(\iota\circ\iota_{\mathrm{child}})$ into a projected catalog of floor-log bound $H$, with
+\[
+  w \;\le\; 2 w' \qquad\text{and}\qquad D \cdot \mathrm{size}(d') \;\le\; (z - 1) w'.
+\]
+\end{proposition}
+\begin{proof}
+Let $\mathcal{X}$ be the list of $T$ menu-constant private mixed XOR gates of $e$ in topological order. By Proposition~\ref{prop:pmx-struct}, each $g \in \mathcal{X}$ has a distinct private raw $r(g) < w$, a distinct exclusive computed side $S(g) \ge w$ varying on $\mathcal{M}$ (hence $S(g) \notin \{g' : g' \in \mathcal{X}\}$ and $S(g) \ne \mathrm{out}$), and a unique reader $q(g)$ (also outside $\mathcal{X}$, since any gate in $\mathcal{X}$ reads only a raw and a varying gate, whereas $g$ is constant on $\mathcal{M}$).
+
+Because $e$ is topologically ordered, the positions in the gate list satisfy $\mathrm{pos}(S(g)) < \mathrm{pos}(g) < \mathrm{pos}(q(g))$ for every $g \in \mathcal{X}$. Consider the directed graph on $\mathcal{X}$ with edges $g_1 \to g_2$ whenever $q(g_1) = S(g_2)$. Every edge strictly increases topological position ($\mathrm{pos}(g_1) < \mathrm{pos}(q(g_1)) = \mathrm{pos}(S(g_2)) < \mathrm{pos}(g_2)$), and because $S(\cdot)$ is injective, every vertex has out-degree at most~$1$. Reverse-greedy $2$-coloring (\code{independent_sublist_of_forward_outdeg_le_one}) extracts a sublist $I \subseteq \mathcal{X}$ with $2|I| \ge T$ and $q(g_1) \ne S(g_2)$ for all $g_1, g_2 \in I$.
+
+Thin $I$ to $J = I.\mathrm{take}(\lfloor w/2 \rfloor)$ of length $v = |J|$, so $2v \le w$ (giving $w \le 2(w - v)$) and $2v \ge \min(T, w - 1)$. Delete all $2v$ distinct gates $\{g, S(g) : g \in J\}$ and freeze the wire values $g \mapsto c(g)$ in the remaining $s - 2v$ gates, forgetting the $v$ private raws $\{r(g) : g \in J\}$ (\code{compileGateList_fixed}). Because $q(g) \notin \{g', S(g') : g' \in J\}$, every reader $q(g)$ survives in the remaining gate list; each surviving gate has at most $2$ operand slots, so at least $\lceil v/2 \rceil$ distinct surviving gates read some frozen $g \in J$ and become unary (hence are absorbed at zero gate cost). Thus the compiled child \code{Net} has size $s'$ satisfying
+\[
+  2 s' + 5v \;\le\; 2s.
+\]
+
+To verify soundness and menu preservation, define the chronological lift $\mathrm{lift} \colon \{0,1\}^{w - v} \to \{0,1\}^w$ by setting the $w - v$ surviving raws to $y$, then sequentially for $g \in J$ in topological order setting $r(g) := S(g) \oplus c(g) \oplus g.\mathrm{op}(0, 0)$. Because $r(g)$ is private to $g$, updating $r(g)$ never alters $S(g)$ or any earlier gate $g' \in J$; by induction, $\mathrm{lift}(y)$ agrees with $y$ on all surviving coordinates, forces $g(\mathrm{lift}(y)) = c(g)$ for all $g \in J$, and makes the child circuit evaluate identically to $e(\mathrm{lift}(y))$. Moreover, for every $x \in \mathcal{M}$, since $g(x) = c(g)$ already holds, the lift recovers $\mathrm{lift}(\mathrm{proj}(x)) = x$, so the child accepts every projected menu word and every accepted child input $y$ lifts to an accepted parent input $\mathrm{lift}(y) \in \mathcal{C}$ (so $y \in \mathrm{proj}(\mathcal{C})$, preserving catalog size).
+
+Finally, since $w \le 24 q' T$ and $w \le 24 q'(w - 1)$, we have $w \le 48 q' v$. Using $14 z \le 14 r_{\mathrm{init}} \le 29 D$ and $D = 224 q' Q_{\mathrm{pin}} \ge 112 q'$, we obtain
+\[
+  7 \bigl(2(w - v) + 2 z v\bigr) \;\le\; 14 w + 29 D v \;\le\; 672 q' v + 29 D v \;\le\; 6 D v + 29 D v \;=\; 35 D v,
+\]
+hence $2(w - v) + 2 z v \le 5 D v$. Combining with $2 D s' + 5 D v \le 2 D s \le 2 z w = 2 z (w - v) + 2 z v$ cancels $5 D v$ and gives $D s' \le (z - 1)(w - v)$. Trimming to a single-output \code{CutSchedule} $d'$ preserves all bounds (noting $H < w - v$ since $2H + 2 \le w \le 2(w - v)$).
+\end{proof}
+
+\subsection{Move 2: Physical pin-trial restriction}
+
+\begin{proposition}[Move 2: Physical Pin-Trial Restriction]\label{prop:move2}
+Suppose $w>B$, the normalized extremizer $e$ accepts $\mathcal M_{k+1}(\iota)$ with $Ds\le zw$ for some integer $z\le r_{\mathrm{init}}$, and $w>24q'T$. Then there exist a mask $r\in\mathcal R$ leaving $w'$ free rows and a single-output $\Bin$-circuit $d'$ on those rows. It accepts every word in $\mathcal M_k(\iota_{\mathrm{free}})$ into a projected catalog of floor-log bound $H$, with
+\[
+  w \;\le\; 2 w' \qquad\text{and}\qquad D \cdot \mathrm{size}(d') \;\le\; (z - 1) w'.
+\]
+\end{proposition}
+\begin{proof}
+Since $24 q' T < w$, doubling~\eqref{eq:dichotomy} and cancelling $w$ gives
+\begin{equation}\label{eq:case2-surplus}
+  w + 16 q' K \;\le\; 8 q' (G + Q).
+\end{equation}
+Let $T_m = |\mathcal{R}| \ge 1$, and form the replicated trial list $\mathcal{L} = \mathrm{scaledTrials}(\iota, 4 Q_{\mathrm{pin}}^2 \mathrm{den}, \mathcal{R})$ (\code{ParametricSampler.scaledTrials}) of length $|\mathcal{L}| = 4 Q_{\mathrm{pin}}^2 \mathrm{den}\, T_m$. Replicating every projected mask by the common denominator $4 Q_{\mathrm{pin}}^2 \mathrm{den}$ clears all fractions identically without floor/ceiling loss (\code{ParametricSampler.scaled_frequencies}):
+\begin{itemize}
+  \item every row is pinned in at least $\mathrm{pinLow} = 4 Q_{\mathrm{pin}} T_m (\mathrm{den} - 2 Q_{\mathrm{pin}})$ and at most $\mathrm{pinUp} = 4 Q_{\mathrm{pin}} T_m (\mathrm{den} + 2 Q_{\mathrm{pin}})$ trials;
+  \item every distinct pair of rows is simultaneously pinned in at most $\mathrm{bothPin} = 4 T_m (\mathrm{den} + 4 Q_{\mathrm{pin}}^2)$ trials;
+  \item every forcing event $(r, b)$ fires (with any distinct row free) in at least $\mathrm{fireLow} = 2 T_m ((Q_{\mathrm{pin}} - 1)\mathrm{den} - 2 Q_{\mathrm{pin}}^2)$ trials;
+  \item two forcing events on distinct rows fire together in at most $\mathrm{bothFire}=T_m(\mathrm{den}+4Q_{\mathrm{pin}}^2)$ trials. Opposite values on the same row cannot fire together.
+\end{itemize}
+By Hall's matching theorem on nonlinear forcing ports (\code{SameRawPorts.PinBound}), there is a family of restricted residual circuits $\{c_\zeta\}_{\zeta \in \mathcal{L}}$ computing the exact restricted function of $e$ on the $w_\zeta$ free rows of $\zeta$ such that
+\[
+  \sum_{\zeta \in \mathcal{L}} \mathrm{size}(c_\zeta) + D_{\mathrm{slots}} \cdot \mathrm{pinLow} + (G + Q - 2) \cdot \mathrm{fireLow}
+  \;\le\; |\mathcal{L}| s + R \cdot \mathrm{bothPin} + 6 s \cdot \mathrm{bothFire}.
+\]
+Let $N_{\mathrm{heavy}}$ count the trials $\zeta \in \mathcal{L}$ with $2 w_\zeta < w$ (equivalently, at least $h_{\mathrm{thr}} = \lfloor w/2 \rfloor + 1$ pinned rows). By double counting pinned pairs (\code{PinTrialSelection.heavy_trial_bound}),
+\[
+  N_{\mathrm{heavy}} \cdot h_{\mathrm{thr}} (h_{\mathrm{thr}} - 1) \;\le\; w(w - 1) \cdot \mathrm{bothPin}.
+\]
+Since $w(w - 1) \le 4 (\lfloor w/2 \rfloor + 1)\lfloor w/2 \rfloor = 4 h_{\mathrm{thr}} (h_{\mathrm{thr}} - 1)$ holds for every $w \ge 2$, we obtain $N_{\mathrm{heavy}} \le 4\,\mathrm{bothPin} \le 32 T_m \mathrm{den}$.
+
+Set $U = w T_m \mathrm{den}$. Using $D_{\mathrm{slots}} + K = s + 1$, $R \le s \le 3w$, $G + Q \le 2s \le 6w$, $Q_{\mathrm{pin}} > 2048 q'$, $D = 224 q' Q_{\mathrm{pin}}$, $\mathrm{den} \ge 1024 q' Q_{\mathrm{pin}}^2$, $w \ge 128 q' + 100$, and~\eqref{eq:case2-surplus}, exact integer accounting (\code{move2_credit_check}) establishes the strict inequality
+\[
+  D w \sum_{\zeta \in \mathcal{L}} \mathrm{size}(c_\zeta) + w \sum_{\zeta \in \mathcal{L}} w_\zeta + D s w N_{\mathrm{heavy}}
+  \;<\; D s \sum_{\zeta \in \mathcal{L}} w_\zeta.
+\]
+(In units of $U$ after multiplying by $4 q'$, the core surplus from~\eqref{eq:case2-surplus} supplies $D Q_{\mathrm{pin}} U = 224 q' Q_{\mathrm{pin}}^2 U$, while $\sum w_\zeta$ contributes at most $16 q' Q_{\mathrm{pin}}^2 U = \frac{1}{14} D Q_{\mathrm{pin}} U$, the heavy-trial, overlap, and $1/\mathrm{den}$ terms contribute at most $4 \cdot 169 q' D U < \frac{1}{3} D Q_{\mathrm{pin}} U$, and the $-2$ output exclusion contributes at most $\frac{1}{8} D Q_{\mathrm{pin}} U$; since $\frac{1}{14} + \frac{1}{3} + \frac{1}{8} = \frac{89}{168} < 1$, the strict inequality holds with wide margin.)
+
+By \code{PinTrialSelection.ratio_witness}, there exists an actual trial $\zeta \in \mathcal{L}$ (arising from some $r \in \mathcal{R}$) satisfying $w \le 2 w_\zeta$ and $D w \cdot \mathrm{size}(c_\zeta) + w w_\zeta < D s w_\zeta \le z w w_\zeta$; cancelling $w > 0$ yields $D \cdot \mathrm{size}(c_\zeta) \le (z - 1) w_\zeta$. Normalizing $c_\zeta$ via \code{NormalizeBinaryDAG.residual_core} produces a single-output \code{CutSchedule} $d'$ on $w' = w_\zeta$ inputs of size $\mathrm{size}(d') \le \mathrm{size}(c_\zeta)$. Every word $y \in \mathcal{M}_k(\iota_{\mathrm{free}})$ lifts via the mask $r \in \mathcal{R}$ to a word in $\mathcal{M}_{k+1}(\iota)$ (\code{menuList_pin}), so $d'$ accepts $\mathcal{M}_k(\iota_{\mathrm{free}})$, and projecting $\mathcal{C}$ onto the free coordinates covers every accepted input of $d'$ without increasing catalog size.
+\end{proof}
+
+\subsection{Completing the descent and asymptotic deduction}
+
+\begin{theorem}[Finite Hereditary Width Bound]\label{thm:finite-descent}
+Under the parameters of Section~\ref{sec:descent} and empirical libraries $(\mathcal{B}, \mathcal{R})$ from Proposition~\ref{prop:libraries}, if a single-output $\Bin$-circuit $d_0$ on $2^n$ inputs accepts every depth-$\le d$ overlay word in $\mathcal{M}_d(\mathrm{id})$ into a catalog of log-size at most $H$ and satisfies $14q \cdot \mathrm{size}(d_0) \le (26q + p) 2^n$, then (\code{IsolationDescent.isolation_descent_finite})
+\[
+  2^n \;\le\; 2^d \max\!\bigl(B,\; 100 D^2 (H + 1)\bigr).
+\]
+\end{theorem}
+\begin{proof}
+Apply \code{HereditaryDescent.width_from_moves} to the invariant $\mathrm{Good}(k, m, s)$ asserting the existence of an injective $\iota \colon [m] \hookrightarrow [2^n]$, a single-output circuit of size at most $s$ accepting $\mathcal{M}_k(\iota)$ into a catalog of log-size at most $H$. At each step $k + 1 \to k$ with $m > B$ and $D s \le z m$ ($z \le r_{\mathrm{init}}$):
+\begin{itemize}
+  \item If $z \le 2D - 1$, then $D s + m \le 2 D m$ while $\{0^m, 1^m\} \subseteq \mathcal{M}_{k+1}(\iota)$ gives $(2m - s)_+^2 \le 100 m (H + 1)$ by the finite two-anchor theorem (\code{AnchorProjection.two_anchor_finite}), forcing $m \le 100 D^2 (H + 1) \le B$, impossible. Thus $z \ge 2D$.
+  \item If $D s \le (z - 1) m$ already holds (either before or after passing to the extremizer $e$), stay at width $m$ and drop menu depth from $k + 1$ to $k$.
+  \item Otherwise apply Lemma~\ref{lem:dichotomy}, followed by Proposition~\ref{prop:move1} (if $w \le 24 q' T$) or Proposition~\ref{prop:move2} (if $w > 24 q' T$), reducing $z$ to $z - 1$ while preserving $m \le 2 m'$.
+\end{itemize}
+At depth $k = 0$, since $r_{\mathrm{init}} - d = 2D - 1$, the terminal ratio is at most $2 - \frac{1}{D}$ and $\{0^m, 1^m\} \subseteq \mathcal{M}_0(\iota)$ invokes the finite two-anchor bound, forcing $m \le \max(B, 100 D^2 (H + 1))$. Since each of the at most $d$ steps at most halves the width, $2^n \le 2^d \max(B, 100 D^2 (H + 1))$.
+\end{proof}
+
+\begin{theorem}[A fixed list of YES tables suffices]\label{thm:sparse-lang}
+Fix positive integers $p,q,k$ with $2q<p$, $2^p<7^q$, and $k\ge 2$. For all sufficiently large $n$ there is a list $\mathcal M$ of at most $(n^2+2)(n^2+1)^d$ truth tables, where $d$ depends only on $(p,q)$. Each table has inner De Morgan size at most $\mathrm{karatsubaMenuBudget}(P,n)$ for $P=\mathrm{Params}(p,q)$.
+
+For every $t\le 2^{n-\lfloor n/k\rfloor}$, every single-output $\Bin$-circuit $C$ accepting $\mathcal M$ whose accepting set is covered by a catalog of at most $B_t$ tables satisfies
+\[
+  (26q+p)N\le 14q\,\mathrm{size}(C).
+\]
+\end{theorem}
+\begin{proof}
+Take $\mathcal M=\mathcal M_d(\mathrm{id})$ from Proposition~\ref{prop:libraries} with the Karatsuba population. Its length is bounded by \eqref{eq:menu-len}, and the proposition supplies the inner size bound. The list is already fixed before choosing $t$, the catalog, or the circuit.
+
+Suppose $14q\,\mathrm{size}(C)<(26q+p)N$. Put $H=\lfloor\log_2 B_t\rfloor$. Equation~\eqref{eq:H-bound} gives $H+1\le 18(n+1)2^{n-\lfloor n/k\rfloor}$. Theorem~\ref{thm:finite-descent} and the bound on the list length give
+\[
+  N\le 2^d\max\!\bigl(B,100D^2(H+1)\bigr)
+    \le C_{\mathrm{big}}(n+1)^{2d+3}2^{n-\lfloor n/k\rfloor},
+\]
+where $C_{\mathrm{big}}$ depends only on $(p,q)$. For sufficiently large $n$, the fixed-degree polynomial $C_{\mathrm{big}}(n+1)^{2d+3}$ is strictly smaller than $2^{\lfloor n/k\rfloor}$, giving a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:exact-mcsp} and~\ref{thm:main}]
+For each rational $2<\lambda<\lambda_*$, write $14\lambda-26=p/q$ with positive integers $p,q$. Then $2q<p$, $2^p<7^q$, and $\lambda=(26q+p)/(14q)$. Slopes at most $2$ follow by using the admissible pair $(p,q)=(14,5)$.
+
+For exact $\MCSP[s]$, use $t=s$ in Theorem~\ref{thm:sparse-lang}. The catalog contains all truth tables of inner size at most $s$ and its size is bounded by $B_s$. Each mask round has linear cost in $n$ for the fixed parameters. By Theorem~\ref{thm:karatsuba}(iii), the full menu cost is at most $s$ when $C_{p,q}n^8\le s^5$ for a fixed $C_{p,q}$. For sufficiently large $n$, $n^5\le s^3$ implies this inequality. Every menu word therefore has inner size at most $s$ in either basis.
+
+For $\GapMCSP[a,t]$, write $\beta=b/k\in(0,1)$ for positive integers $b,k$. Then $2^{\lfloor n/k\rfloor}\le t\le 2^{n-\lfloor n/k\rfloor}$. The value $a=\lfloor t/(cn)\rfloor$ eventually dominates the menu cost. All menu words are YES instances, and all accepted words lie in the catalog of inner size at most $t$. Apply Theorem~\ref{thm:sparse-lang} again.
+\end{proof}
+
+\subsection{Fixing the coins under perfect soundness}
+\label{subsec:perfect-soundness}
+
+\begin{proof}[Proof of Corollary~\ref{cor:perfect-soundness}]
+Let $C$ be a circuit drawn from the given distribution, and let $\mathcal M$ be the list supplied by Theorem~\ref{thm:sparse-lang}. Each word on the list is a YES instance by the same size estimates. If the pointwise false-negative probability is at most $\eta$, then
+\[
+  \Pr[C\text{ rejects at least one word in }\mathcal M]\le |\mathcal M|\eta.
+\]
+The event that $C$ accepts some NO input has probability zero by a union bound over the finite set of NO inputs. Thus if $|\mathcal M|\eta<1$, some circuit in the support accepts the full list and rejects every NO. Its accepting set is contained in the catalog of tables of size at most $t$, taking $t=s$ for exact MCSP. Theorem~\ref{thm:sparse-lang} bounds its size, and hence the maximum size in the support. Taking $\eta=1/N$ works for all sufficiently large $n$ because the list length is polynomial in $n$.
+
+For the second claim, apply the same argument to $0^N$ and $1^N$, using $2\eta<1$. The deterministic two-anchor inequality gives at least $2N-10\sqrt{N(H+1)}$ gates for this outcome. In both regimes, \eqref{eq:H-bound} and the fixed upper cutoff give $H=o(N)$.
+\end{proof}
+
+\section{Lean formalization}
+\label{sec:formal}
+
+The accompanying source bundle pins Lean~4.36.0 and uses only the bundled core and standard library. Table~\ref{tab:lean} gives entry points for the proof. The deterministic theorems use natural numbers to represent rational slopes. For nonnegative $\mathrm{num}$ and positive $\mathrm{den}$, the predicate \code{BelowIsolationConstant} is
+\[
+  \mathrm{num}\le 2\,\mathrm{den}
+  \quad\text{or}\quad
+  2^{14\,\mathrm{num}-26\,\mathrm{den}}<7^{\mathrm{den}}.
+\]
+When $\mathrm{num}>2\,\mathrm{den}$ the exponent is positive, and taking logarithms shows that the second inequality is equivalent to $\mathrm{num}/\mathrm{den}<\lambda_*$. This conversion lets the formal proof avoid real arithmetic.
+
+\begin{table}[!t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Component and Lean module & Declarations \\
+\midrule
+Field and interpolation\newline\code{TrinomialField} &
+  \code{trinomial_irreducible}, \code{exists_lagrange_isolating} \\
+Sampler and cost\newline\code{KaratsubaSampler} &
+  \code{sampler_kwise}, \code{sampler_hasCircuitSize} \\
+Empirical lists\newline\code{ParametricSampler} &
+  \code{hereditary_libraries_of_pop} \\
+Partition\newline\code{ParametricSuffixPartition} &
+  \code{physical_bound_all} \\
+Isolation and degree\newline\code{IsolationEntropy} &
+  \code{exists_dual_weight}, \code{isolation_kraft_sum},
+  \code{physical_suffix_isolation_bound_of_pop} \\
+Final output fiber\newline\code{RawReaderCensus} &
+  \code{nonlinear_gate_count} \\
+Gate counts\newline\code{CircuitExtremizer} &
+  \code{circuit_census_alignment} \\
+Excess and XOR projection\newline\code{PrivateXorRewriteC}, \code{PrivateXorForest} &
+  \code{physical_excess_bound_aligned}, \code{private_xor_forest_projection} \\
+Descent\newline\code{IsolationDescent} &
+  \code{isolation_descent_finite_of_pop} \\
+Fixed YES list and deterministic bounds\newline\code{IsolationGapBound} &
+  \code{sparse_language_test_family_eventually},
+  \code{binary_exact_mcsp_5_3_slope_eventually},
+  \code{binary_isolation_slope_beta_eventually} \\
+Perfect soundness\newline\code{PerfectSoundness} &
+  \code{exists_accepts_menu}, \code{two_anchor},
+  \code{sparse_language_eventually}, \code{binary_gap_mcsp_eventually} \\
+\bottomrule
+\end{tabularx}
+\caption{Entry points for the Lean proof. The bundle's audit also checks the corresponding De Morgan results.}
+\label{tab:lean}
+\end{table}
+
+The release script rebuilds the sources, audits transitive axioms, replays the kernel on the two main proof modules with \code{leanchecker --fresh}, and runs the regressions. The audited theorems use only \code{Classical.choice}, \code{Quot.sound}, and \code{propext}. The perfect-soundness proof represents the random coins by a nonempty, uniformly sampled list of circuits. Repeated circuits model multiple coin strings with the same outcome. The general rational-error union bound and the $1/N$ applications are checked in this finite model.
+
+The formal proof of the Kraft inequality uses the integer specialization $q=1/7$ from \eqref{eq:kraft-7}. The real-parameter statement, the logarithmic conversion above, the literature comparisons, and the applications of external hash theorems in Section~\ref{sec:limits} are paper arguments. The quadratic sampler bound also discharges the sampler hypothesis of a separate bounded-sharing result in \code{SharingLadderAudit}. That result continues to take the dyadic form of Tal's formula shrinkage theorem as an external premise~\cite[Theorem~5.2]{HHTT2021}.
+
+\section{Scope and limitations}
+\label{sec:limits}
+
+\paragraph{The constants in the deterministic proof.}
+The denominator $14$ comes from combining the suffix bound with the estimate on internal fan-out excess. Move~1 guarantees a saving of at least $5/2$ gates per removed row. That guarantee improves the gate-to-row ratio when the starting ratio is below $5/2$. The sufficient length cutoff is large. The thinning estimate alone has a nested dependence on the amplified parameters $q'=q2^p$, $m_{\mathrm{part}}=96q'$, and $\mathrm{den}\ge 2\cdot 2^{4m_{\mathrm{part}}}$. The bound is asymptotic.
+
+\paragraph{Linear inner thresholds.}
+Brehm, Ishai, and Resch give an exact $K$-wise independent hash family over $\F_2$ with linear-size arithmetic circuits for fixed $K$~\cite[Theorem~21]{BIR2026}. Use $n$ inputs and $n$ outputs, fix the random bits, and retain one output. This gives a population of one-bit functions with $O_K(n)$ De Morgan gates because XOR and AND have constant cost in that basis. Proposition~\ref{prop:libraries} applies to this population and each mask round still has linear cost. Thus the deterministic descent also gives the bound for $s\ge C_{p,q}n$ under the same upper cutoff, using the external sampler theorem. The constant depends on the target slope. The threshold $s=n$ remains beyond this argument. The Lean artifact uses the self-contained Karatsuba sampler from Section~\ref{subsec:karatsuba}.
+
+\paragraph{Probabilistic circuits with false positives.}
+Chen--Li--Yang's magnification theorem uses the opposite one-sided guarantee from Corollary~\ref{cor:perfect-soundness}. It permits false positives while requiring every YES instance to be accepted with certainty~\cite[footnote~11 and Theorem~4.3]{CLY2022}. The fixed list in Theorem~\ref{thm:sparse-lang} cannot by itself yield that lower bound. To see the obstruction at $s=\lceil n^{5/3}\rceil$, put $g=s\log_2 s$. Use the almost universal hash family of \cite[Theorem~3.9]{CLY2022} with parameter $\ell=\lceil A g\rceil$ for a fixed $A>0$. Its hash circuits have $2N+O(N\ell/(\log_2 N)^2)$ gates and pairwise collision probability $\exp(-\Omega(\ell))$. For each hash, test whether the hash of the input equals any hash of a word in $\mathcal M$. The hardwired comparisons add $O(|\mathcal M|\ell)=\mathrm{poly}(n)$ gates.
+
+Every word in $\mathcal M$ passes on every outcome. For each fixed word outside $\mathcal M$, the probability of passing is at most $|\mathcal M|\exp(-\Omega(\ell))$. Since $\log|\mathcal M|=O(\log n)$, a sufficiently large constant $A$ makes this smaller than $\exp(-c g)$ for any prescribed constant $c>0$, at size $2N+O(Ng/(\log_2 N)^2)$. This is a circuit for the restricted YES list. The magnification question on the full set of MCSP instances remains open.
+
+\begin{thebibliography}{99}
+
+\bibitem{BIR2026}
+M.~Brehm, Y.~Ishai, and N.~Resch.
+\newblock Fast bounded-independence functions and their duals.
+\newblock In \emph{ITC 2026}, LIPIcs 385, pp.~8:1--8:23, 2026.
+\newblock \href{https://doi.org/10.4230/LIPIcs.ITC.2026.8}{doi:10.4230/LIPIcs.ITC.2026.8}.
+
+\bibitem{CKLM2020}
+M.~Cheraghchi, V.~Kabanets, Z.~Lu, and D.~Myrisiotis.
+\newblock Circuit lower bounds for MCSP from local pseudorandom generators.
+\newblock \emph{ACM Transactions on Computation Theory}, 12(3), article~21, 2020.
+\newblock \href{https://doi.org/10.1145/3404860}{doi:10.1145/3404860}.
+
+\bibitem{CLY2022}
+L.~Chen, J.~Li, and T.~Yang.
+\newblock Extremely efficient constructions of hash functions, with applications to hardness magnification and PRFs.
+\newblock In \emph{CCC 2022}, LIPIcs 234, pp.~23:1--23:37, 2022.
+\newblock \href{https://doi.org/10.4230/LIPIcs.CCC.2022.23}{doi:10.4230/LIPIcs.CCC.2022.23}.
+
+\bibitem{FGHK2016}
+M.~G. Find, A.~Golovnev, E.~A. Hirsch, and A.~S. Kulikov.
+\newblock A better-than-$3n$ lower bound for the circuit complexity of an explicit function.
+\newblock In \emph{FOCS 2016}, pp.~89--98, 2016.
+\newblock \href{https://eccc.weizmann.ac.il/report/2015/166/}{ECCC TR15-166}.
+
+\bibitem{GIIKKT2019}
+A.~Golovnev, R.~Ilango, R.~Impagliazzo, V.~Kabanets, A.~Kolokolova, and A.~Tal.
+\newblock $\mathrm{AC}^0[p]$ lower bounds against MCSP via the coin problem.
+\newblock In \emph{ICALP 2019}, LIPIcs 132, pp.~66:1--66:15, 2019.
+\newblock \href{https://doi.org/10.4230/LIPIcs.ICALP.2019.66}{doi:10.4230/LIPIcs.ICALP.2019.66}.
+
+\bibitem{HHTT2021}
+P.~Hatami, W.~Hoza, A.~Tal, and R.~Tell.
+\newblock Fooling constant-depth threshold circuits.
+\newblock \href{https://eccc.weizmann.ac.il/report/2021/002/}{ECCC TR21-002}, revision~1, 2021.
+
+\bibitem{KaratsubaOfman1962}
+A.~Karatsuba and Y.~Ofman.
+\newblock Multiplication of many-digital numbers by automatic computers.
+\newblock \emph{Doklady Akademii Nauk SSSR}, 145(2):293--294, 1962.
+\newblock \href{https://www.mathnet.ru/eng/dan26729}{Math-Net.Ru}.
+
+\bibitem{MishraSanthanam2026}
+O.~S. Mishra and R.~Santhanam.
+\newblock An explicit $4n-O(\log n)$ size lower bound against general Boolean circuits.
+\newblock \href{https://eccc.weizmann.ac.il/report/2026/260/}{ECCC TR26-260}, revision~1, 2026.
+
+\bibitem{Schnorr1976}
+C.-P. Schnorr.
+\newblock The combinational complexity of equivalence.
+\newblock \emph{Theoretical Computer Science}, 1(4):289--295, 1976.
+\newblock \href{https://doi.org/10.1016/0304-3975(76)90073-6}{doi:10.1016/0304-3975(76)90073-6}.
+
+\bibitem{Wittcop2026}
+J.~A. Wittcop.
+\newblock $2N$ circuit lower bounds for the minimum circuit size problem.
+\newblock \href{https://www.academia.edu/180415409/2N_Circuit_Lower_Bounds_for_the_Minimum_Circuit_Size_Problem}{Manuscript}, November 2026.
+
+\end{thebibliography}
+\end{document}

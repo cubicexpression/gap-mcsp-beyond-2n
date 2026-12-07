@@ -1,0 +1,6 @@
+name = "pnp-research"
+version = "0.1.0"
+defaultTargets = ["PnpResearch"]
+
+[[lean_lib]]
+name = "PnpResearch"

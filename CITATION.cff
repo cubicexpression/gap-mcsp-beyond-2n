@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying preprint if you use this artifact."
+title: "Lean artifact for unrestricted circuit lower bounds beyond 2N for exact sparse MCSP and Gap-MCSP"
+type: software
+version: "3"
+license: MIT
+authors:
+  - given-names: Tom
+    family-names: Thistlethwaite
+preferred-citation:
+  type: unpublished
+  title: "Unrestricted Circuit Lower Bounds Beyond 2N for Exact Sparse MCSP and Gap-MCSP"
+  version: "3"
+  year: 2026
+  authors:
+    - given-names: Tom
+      family-names: Thistlethwaite

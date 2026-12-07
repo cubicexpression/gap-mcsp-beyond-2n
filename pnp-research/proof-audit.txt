@@ -1,0 +1,136 @@
+'PnpResearch.noAbove_iff_gapNo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.AnchorProjection.two_anchor_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.RawReaderCensus.nonlinear_gate_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.ParametricSampler.compileToCutSchedule_spec' depends on axioms: [propext]
+'PnpResearch.ParametricSampler.fits_of_hasCircuitSize' depends on axioms: [propext]
+'PnpResearch.ParametricSampler.hereditary_libraries_param' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.ParametricSampler.menu_word_price' depends on axioms: [propext, Quot.sound]
+'PnpResearch.ParametricSampler.physical_frequency_param' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.ParametricSampler.scaled_frequencies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.ParametricSuffixPartition.physical_bound_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.ParametricSuffixPartition.record_eq_implies_incident' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.GateListIR.compileGates_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.GateListIR.ordered_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationEntropy.exists_dual_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationEntropy.isolation_kraft_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationEntropy.isolation_entropy_aggregate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationEntropy.physical_suffix_isolation_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.CircuitExtremizer.exists_lex_extremizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.CircuitExtremizer.circuit_census_alignment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.PrivateGateRewrites.private_mixed_nonlinear_count_le' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.PrivateGateRewrites.const_priv_mixed_xor_varies_side' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.PrivateGateRewrites.const_priv_mixed_xor_unique_use' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.PrivateXorRewriteC.const_priv_mixed_xor_exclusive_side' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.PrivateXorRewriteC.const_priv_mixed_xor_structure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.PrivateXorRewriteC.physical_excess_bound_aligned' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.PrivateXorForest.independent_sublist_of_forward_outdeg_le_one' depends on axioms: [propext, Quot.sound]
+'PnpResearch.PrivateXorForest.private_xor_forest_projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationDescent.rational_density_below_log2_7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationDescent.census_dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationDescent.move2_credit_check' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationDescent.isolation_descent_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.poly_le_two_pow' depends on axioms: [propext, Quot.sound]
+'PnpResearch.IsolationGapBound.isolation_gap_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.binary_isolation_gap_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.isolation_72_35_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.binary_isolation_72_35_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.isolation_beta_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.binary_isolation_beta_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.isolation_72_35_beta_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.binary_isolation_72_35_beta_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.belowIsolationConstant_72_35' does not depend on any axioms
+'PnpResearch.IsolationGapBound.belowIsolationConstant_of_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.isolation_slope_beta_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.binary_isolation_slope_beta_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.TrinomialField.trinomial_irreducible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.TrinomialField.fermat_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.TrinomialField.three_pow_dvd_two_pow_sub_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.TrinomialField.exists_lagrange_isolating' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.KaratsubaSampler.sampler_length_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.KaratsubaSampler.sampler_kwise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.KaratsubaSampler.sampler_hasCircuitSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.KaratsubaSampler.three_pow_padLog_pow_five_le' depends on axioms: [propext, Quot.sound]
+'PnpResearch.KaratsubaSampler.karatsubaBudget_le_sq' depends on axioms: [propext, Quot.sound]
+'PnpResearch.KaratsubaSampler.karatsubaBudget_le_of_pow_8_5' depends on axioms: [propext, Quot.sound]
+'PnpResearch.KaratsubaSampler.karatsubaBudget_eventually_le_pow_5_3' depends on axioms: [propext, Quot.sound]
+'PnpResearch.KaratsubaSampler.karatsubaBudget_eventually_le_pow_7_4' depends on axioms: [propext, Quot.sound]
+'PnpResearch.SharingLadderAudit.quadraticAddressSampler' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.SharingLadderAudit.seedSharing_high_div_sixth_of_tal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.ParametricSampler.hereditary_libraries_of_pop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.ParametricSampler.physical_frequency_of_pop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationEntropy.physical_suffix_isolation_bound_of_pop' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationDescent.isolation_descent_finite_of_pop' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.sparse_language_test_family_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.sparse_language_isolation_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.karatsubaMenuBudget_eventually_le_pow_5_3' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.exact_mcsp_8_5_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.binary_exact_mcsp_8_5_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.exact_mcsp_5_3_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.binary_exact_mcsp_5_3_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.exact_mcsp_7_4_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.IsolationGapBound.binary_exact_mcsp_7_4_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.exact_mcsp_5_3_slope_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.binary_exact_mcsp_5_3_slope_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.exact_mcsp_7_4_slope_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.IsolationGapBound.binary_exact_mcsp_7_4_slope_eventually' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'PnpResearch.PerfectSoundness.exists_accepts_menu' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.PerfectSoundness.two_anchor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.PerfectSoundness.sparse_language_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.PerfectSoundness.gap_mcsp_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PnpResearch.PerfectSoundness.binary_gap_mcsp_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
