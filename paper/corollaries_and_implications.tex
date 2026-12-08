@@ -1,0 +1,108 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Corollaries and Implications},
+  pdfauthor={Tom Thistlethwaite},
+  pdfsubject={Circuit lower bounds for matrix rank and Hamming distance}
+}
+\setlist[enumerate]{leftmargin=*, itemsep=4pt, topsep=4pt}
+\emergencystretch=1.5em
+
+\newcommand{\F}{\mathbb F}
+\newcommand{\RM}{\operatorname{RM}}
+\newcommand{\code}[1]{{\normalfont\small\nolinkurl{#1}}}
+
+\title{\textbf{Corollaries and Implications}\\[4pt]
+  \large Circuit lower bounds for matrix rank and Hamming distance}
+\author{Tom Thistlethwaite\thanks{\textcopyright\ 2026 Tom Thistlethwaite. Licensed under
+  \href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International}.}}
+\date{8 December 2026}
+
+\begin{document}
+\maketitle
+
+The fixed-list theorem in the companion paper \cite{main} forces a circuit lower bound from two facts about a decision problem. A particular small list of inputs must all receive YES answers, and the full set of YES inputs must be sufficiently sparse. This note applies that theorem to binary matrices and Reed--Muller codes. The three bounds and their transfers are formalized in Lean.
+
+\section{Three exact decision problems}
+
+Let $N=2^n$ be the number of input bits. The circuit has one output and may use any of the sixteen binary Boolean operations, with arbitrary fan-out. A circuit must give the correct decision on every input. Let $R=\lfloor\sqrt N\rfloor$.
+
+\begin{enumerate}
+  \item \textbf{Binary matrix rank.} For $n=2\ell$, read the input as an $m\times m$ matrix over $\F_2$ with $m=2^\ell$. Does it have rank at most $r=\lfloor\sqrt m\rfloor$?
+  \item \textbf{Matrix rigidity decision.} Use the same dimensions and rank threshold. Can changing at most $R$ entries make the matrix have rank at most $r$?
+  \item \textbf{Distance to Reed--Muller.} Put $s=\lfloor\log_2 n\rfloor$. Can changing at most $R$ bits make the input a word of $\RM(s,n)$, the truth tables of $n$-variable multilinear polynomials over $\F_2$ of degree at most $s$?
+\end{enumerate}
+
+For each problem and every fixed rational $\lambda$ with
+\[
+  0<\lambda<2+\frac{\log_2 7-2}{14}=2.057668\ldots,
+\]
+every such circuit has at least $\lambda N$ gates for all sufficiently large $n$ in the stated family. In particular, $72N/35$ is a lower bound for each problem at sufficiently large lengths.
+
+\section{A common supply of YES inputs}
+
+Fix $\lambda$ and use the catalog parameter $t=2^{n-\lfloor n/8\rfloor}$ in the fixed-list theorem. For all sufficiently large $n$, the theorem supplies a list $\mathcal M_n$ of size polynomial in $n$, chosen before the circuit. Acceptance of every word in $\mathcal M_n$ forces the bound whenever the circuit accepts at most $B_t$ inputs, where
+\[
+  B_t=(t+1)(n+t+2)\bigl(16(n+t+2)^2\bigr)^t\ \geq\ 2^t.
+\]
+The number $B_t$ is a size budget for a list covering the accepted inputs. We can use any list that fits that budget. Since $t\geq N^{7/8}$, a family with $\log_2$ cardinality $o(N^{7/8})$ has room for such a list.
+
+\newpage
+\subsection*{Degree of the required words}
+
+Every word in $\mathcal M_n$ represents a polynomial of degree at most a constant $D$ depending on the chosen slope. A base word is constant or is one output bit of a finite-field polynomial of degree less than $K$. Field multiplication is bilinear over $\F_2$, so each output bit of the $j$th power of the address has Boolean degree at most $j$. Fixed field coefficients and extraction of an output bit are linear operations. The base degree is therefore at most $K-1$.
+
+For an overlay mask, the pin indicator $u$ is the product of $h$ affine flags and the replacement bit $v$ is affine in the address. Applying the mask to a word $b$ gives $b+u(b+v)$ over $\F_2$. Starting with a degree bound of $\max(K-1,1)$, each mask adds at most $h$ to the bound. There are at most $d$ masks, so $D=\max(K-1,1)+dh$. The parameters $K,h,d$ are fixed as $n$ grows. This argument applies to every word from which the actual fixed list is drawn.
+
+\section{Rank, code membership, and distance}
+
+\paragraph{Rank.} Split the $2\ell$-bit address into its high $\ell$ bits for the row and its low $\ell$ bits for the column. This indexes the same $N$ input bits. Each monomial factors across the split, giving the outer product of a binary column and a binary row. The sum of these outer products represents the matrix of a degree-$D$ word. There are at most $(n+1)^D$ monomials of degree at most $D$, since each can be encoded by $D$ variable slots with padding. Thus the rank is at most $(n+1)^D$, which is eventually at most $r$.
+
+Every matrix of rank at most $r$ factors as $UV$ with $U\in\F_2^{m\times r}$ and $V\in\F_2^{r\times m}$. One can take a basis of the column space and the coordinates of each column in that basis, padding by zeros as needed. Conversely, the columns of $UV$ lie in the span of the columns of $U$. The factors give a catalog with $2^{2mr}$ entries, counting repetitions. Since $2mr\leq 2N^{3/4}$, this proves the exact rank threshold bound.
+
+\paragraph{Code membership.} The order $s=\lfloor\log_2 n\rfloor$ eventually exceeds or equals $D$, so $\RM(s,n)$ contains $\mathcal M_n$. Its dimension is $\sum_{j=0}^{s}\binom nj\leq(n+1)^s$. In particular, the log-size of its codeword catalog is at most $2^{O((\log n)^2)}$, which is $o(N^{7/8})$. This gives the bound for exact Reed--Muller membership as well.
+
+\paragraph{Hamming distance.} Enlarge either family to include all words within $R$ bit changes of one of its members. Every original word is still a YES input. For each catalog entry, use $R$ slots, each specifying one changed position or leaving the word alone. Flipping the set of positions named by the slots covers the full Hamming neighborhood and multiplies the catalog length by $(N+1)^R$. The extra log-size is $R\log_2(N+1)=O(\sqrt N\log N)$. Adding it to either of the preceding log-size bounds still gives $o(N^{7/8})$. Applying the same fixed-list theorem proves both distance bounds.
+
+For example, the $2\times2$ identity matrix fails the rank-one test. A single entry change makes it pass the distance test at radius one.
+\[
+  \begin{pmatrix}1&0\\0&1\end{pmatrix}
+  \quad\longrightarrow\quad
+  \begin{pmatrix}1&0\\0&0\end{pmatrix}
+\]
+
+\newpage
+\section{Implications and scope}
+
+The transfer uses the algebraic degree of the fixed list and the number of possible YES inputs. For rank recognition, a factorization with the stated dimensions witnesses a YES answer. The two distance problems show that the same argument still applies when each YES input may have many nearby variants. More generally, any predicate that accepts all tables of degree at most $D$ and has a sufficiently small YES set inherits the gate bound, with $D$ fixed by the target slope.
+
+The matrix rigidity result concerns deciding whether the input matrix can reach a specified rank within an edit budget, a decision problem studied by Mahajan and Sarma \cite{rigidity}. The Reed--Muller distance result is a yes-or-no decision with an exact radius. Work on rank and Reed--Muller property testing studies randomized queries and gives guarantees in terms of distance from the property \cite{ranktesting,rmtesting}. Here the cost is the total number of gates in a deterministic circuit that must decide the stated threshold on every input.
+
+\section{Checking the Lean statements}
+
+The public entry point \code{PnpResearch.MatrixAndDistanceBounds} uses the ordinary single-output gate-list circuit definition. The declarations are listed below with their namespace prefix \code{PnpResearch} omitted.
+\begin{itemize}[leftmargin=*, itemsep=2pt, topsep=3pt]
+  \item The rank threshold is in \code{MatrixRank.lower_bound}.
+  \item The rigidity decision is in \code{MatrixRank.rigidity_decision_lower_bound}.
+  \item Reed--Muller distance is in \code{ReedMuller.distance_lower_bound}.
+  \item Exact Reed--Muller membership is in \code{ReedMuller.lower_bound}.
+\end{itemize}
+The proofs check the degree bound for the actual fixed list and the catalog budgets separately. The final inequalities use natural numbers. For $\lambda=a/b$ with $b>0$, the condition on the slope is encoded as $a\leq 2b$ or $2^{14a-26b}<7^b$, using truncated subtraction on natural numbers. The conclusion is $aN\leq b\cdot\mathrm{size}(C)$.
+
+From the repository root, run \texttt{bash reproduce.sh} with Lean 4.36.0. It builds the project, audits transitive axioms, and replays the kernel. \href{https://github.com/cubicexpression/gap-mcsp-beyond-2n/blob/main/pnp-research/PnpResearch/MatrixAndDistanceBounds.lean}{Lean statements}.
+
+\begin{thebibliography}{9}
+\bibitem{main}
+T. Thistlethwaite. \emph{Unrestricted Circuit Lower Bounds Beyond $2N$ for Exact Sparse MCSP and Gap-MCSP}. Version 3, 2026. \href{https://github.com/cubicexpression/gap-mcsp-beyond-2n/blob/ebda9573d1c5f63afce36c88b748e2dbac50881f/paper/unrestricted_gap_mcsp_beyond_2N_v3.pdf}{Companion paper, Section 7}.
+\bibitem{rigidity}
+M. Mahajan and J. Sarma. \emph{On the Complexity of Rank and Rigidity}. ECCC TR06-100, 2006. \href{https://eccc.weizmann.ac.il/eccc-reports/2006/TR06-100/index.html}{ECCC report}.
+\bibitem{ranktesting}
+M.-F. Balcan, Y. Li, D. P. Woodruff, and H. Zhang. \emph{Testing Matrix Rank, Optimally}. SODA, 2019. \href{https://arxiv.org/abs/1810.08171}{arXiv:1810.08171}.
+\bibitem{rmtesting}
+A. Bhattacharyya, S. Kopparty, G. Schoenebeck, M. Sudan, and D. Zuckerman. \emph{Optimal Testing of Reed-Muller Codes}. FOCS, 2010. \href{https://arxiv.org/abs/0910.0641}{arXiv:0910.0641}.
+\end{thebibliography}
+
+\end{document}

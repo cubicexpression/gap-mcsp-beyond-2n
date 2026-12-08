@@ -1,12 +1,16 @@
 # Version 3 proof audit
 
-The release contains the transitive Lean source dependencies of the deterministic and perfect-soundness results. It also includes the existing two-anchor and bounded-sharing regression files. The Lake manifest declares no external packages.
+The release contains the transitive Lean source dependencies of the deterministic and perfect-soundness results and the companion note's corollaries. It also includes the existing two-anchor and bounded-sharing regression files. The Lake manifest declares no external packages.
 
 | Claim | Declaration entry points |
 |---|---|
 | Exact sparse MCSP, De Morgan and full binary inner size | `IsolationGapBound.exact_mcsp_5_3_slope_eventually`, `IsolationGapBound.binary_exact_mcsp_5_3_slope_eventually` |
 | Exponential-threshold Gap-MCSP | `IsolationGapBound.isolation_slope_beta_eventually`, `IsolationGapBound.binary_isolation_slope_beta_eventually` |
 | A fixed finite YES list suffices for the deterministic bound | `IsolationGapBound.sparse_language_test_family_eventually` |
+| Fixed YES list and transfer by bounded degree | `IsolationGapBound.sparse_language_test_family_with_support`, `ReedMuller.menu_degree`, `SparseRecognition.lower_bound` |
+| Transfer to a Hamming neighborhood | `SparseRecognition.distance_lower_bound` |
+| Exact Reed–Muller membership and distance | `ReedMuller.lower_bound`, `ReedMuller.distance_lower_bound` |
+| Binary matrix rank and rigidity decision | `MatrixRank.lower_bound`, `MatrixRank.rigidity_decision_lower_bound` |
 | Union bound over the YES list and two-anchor bound at error $1/3$ | `PerfectSoundness.exists_accepts_menu`, `PerfectSoundness.two_anchor` |
 | Perfect-soundness lower bound at YES error $1/N$ | `PerfectSoundness.sparse_language_eventually`, `PerfectSoundness.gap_mcsp_eventually`, `PerfectSoundness.binary_gap_mcsp_eventually` |
 

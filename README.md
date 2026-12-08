@@ -95,7 +95,7 @@ shasum -a 256 -c CONTENTS.sha256
 bash reproduce.sh
 ```
 
-The script builds the Lean sources, checks transitive axioms, freshly replays the kernel on the main modules, and runs the regressions. With [Tectonic](https://tectonic-typesetting.github.io/) installed, run `bash reproduce.sh --paper` to compile the LaTeX in a temporary directory. Tectonic may need to fetch its TeX packages and fonts on first use.
+The script builds the Lean sources, checks transitive axioms, freshly replays the kernel on the main modules, and runs the regressions. With [Tectonic](https://tectonic-typesetting.github.io/) installed, run `bash reproduce.sh --paper` to compile the paper and the companion note in a temporary directory. Tectonic may need to fetch its TeX packages and fonts on first use.
 
 ## Find the main theorems
 
@@ -111,4 +111,14 @@ To check just this entry point and its dependencies, run `lake -d pnp-research b
 
 Tom Thistlethwaite. *Unrestricted Circuit Lower Bounds Beyond 2N for Exact Sparse MCSP and Gap-MCSP*. Preprint, version 3, 2026. Machine-readable citation metadata is in [CITATION.cff](CITATION.cff).
 
-The Lean and Python source, verification scripts, and software documentation are released under the [MIT License](LICENSE). The PDF and LaTeX manuscript are released under [CC BY 4.0](paper/LICENSE).
+The Lean and Python source, verification scripts, and software documentation are released under the [MIT License](LICENSE). Both PDFs and their LaTeX sources are released under [CC BY 4.0](paper/LICENSE).
+
+## Corollaries and Implications
+
+The fixed list of required YES inputs also gives lower bounds for three problems outside circuit minimization. Any deterministic circuit that decides one of these problems exactly using arbitrary two-input gates needs at least $\lambda N$ gates for any fixed positive rational $\lambda$ below $2+(\log_2 7-2)/14 \approx 2.057668$ at sufficiently large input lengths $N$ in the stated family. [Read the companion note (PDF)](paper/corollaries_and_implications.pdf) · [LaTeX source](paper/corollaries_and_implications.tex)
+
+- **Binary matrix rank.** Given all $N=m^2$ entries of an $m\times m$ binary matrix, where $m$ is a power of two, decide whether its rank over $\mathbb{F}_2$ is at most $\lfloor\sqrt m\rfloor$. [Lean theorem](pnp-research/PnpResearch/MatrixAndDistanceBounds.lean#L31)
+- **Matrix rigidity decision.** With the same dimensions and rank threshold, decide whether changing at most $\lfloor\sqrt N\rfloor$ entries can bring the rank to that threshold or below. [Lean theorem](pnp-research/PnpResearch/MatrixAndDistanceBounds.lean#L46)
+- **Distance to Reed–Muller.** Given $N=2^n$ bits, decide whether changing at most $\lfloor\sqrt N\rfloor$ bits can produce the truth table of an $n$-variable polynomial over $\mathbb{F}_2$ of degree at most $\lfloor\log_2 n\rfloor$. [Lean theorem](pnp-research/PnpResearch/MatrixAndDistanceBounds.lean#L62)
+
+Every required YES table has bounded polynomial degree. Splitting its address into row and column bits turns each monomial into a rank-one matrix. The same tables also lie in the Reed–Muller code for large enough $n$. Allowing the specified number of changes keeps those YES inputs and leaves the enlarged families sparse enough for the proof. [Degree bound and exact code membership](pnp-research/PnpResearch/ReedMuller.lean) · [Catalog sizes](pnp-research/PnpResearch/MatrixRankCount.lean)

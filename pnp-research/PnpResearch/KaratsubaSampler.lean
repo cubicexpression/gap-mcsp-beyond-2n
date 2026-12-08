@@ -1193,7 +1193,7 @@ private theorem exists_trinomialReduce {n : Nat} (r : Nat) :
 
 /-! ### Section 5: Wiring `assignmentIndex`, powers, dot product, and `sampler_hasCircuitSize` -/
 
-private theorem assignmentIndex_testBit {n : Nat} (x : Assignment n) (i : Nat) :
+theorem assignmentIndex_testBit {n : Nat} (x : Assignment n) (i : Nat) :
     (assignmentIndex x).val.testBit i =
       if h : i < n then x ⟨n - 1 - i, by omega⟩ else false := by
   induction n generalizing i with

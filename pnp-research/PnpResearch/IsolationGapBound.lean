@@ -553,10 +553,12 @@ private theorem roundCostMask_linear (h n : Nat) :
 
 /-- A single finite list of cheap truth tables suffices for the deterministic
 lower bound. The list is chosen before the circuit and the soundness catalog. -/
-theorem sparse_language_test_family_eventually (P : Params) (k : Nat) (hk : 0 < k) :
+theorem sparse_language_test_family_with_support (P : Params) (k : Nat) (hk : 0 < k) :
     ∃ n₀ : Nat, ∀ n ≥ n₀, ∃ menu : List (Assignment (2 ^ n)),
       menu.length ≤ (n ^ 2 + 2) * (n ^ 2 + 1) ^ P.depth ∧
       (∀ x ∈ menu, HasCircuitSize (decodeTruthTable x) (karatsubaMenuBudget P n)) ∧
+      menu ⊆ menuList (maskPop n P.h_pin)
+        ((fun _ => false) :: (fun _ => true) :: KaratsubaSampler.sampler n P.K_base) P.depth id ∧
       ∀ t ≤ 2 ^ (n - n / k),
       ∀ d : CutSchedule (2 ^ n), selectors d = 1 →
       ∀ accept : List Bool → Prop,
@@ -584,7 +586,7 @@ theorem sparse_language_test_family_eventually (P : Params) (k : Nat) (hk : 0 < 
     hereditary_libraries_of_pop n P.h_pin P.K_base P.den hn_pos hden_pos basePop hpop_pos hbudB hbudM
   let basesExt : List (Assignment (2 ^ n)) := (fun _ => false) :: (fun _ => true) :: empBases
   let menu := menuList empMasks basesExt P.depth id
-  refine ⟨menu, ?_, ?_, ?_⟩
+  refine ⟨menu, ?_, ?_, ?_, ?_⟩
   · unfold menu
     rw [menuList_length]
     exact Nat.mul_le_mul (by simpa [basesExt] using Nat.add_le_add_right hb_le 2)
@@ -600,6 +602,11 @@ theorem sparse_language_test_family_eventually (P : Params) (k : Nat) (hk : 0 < 
     apply hasCircuitSize_mono _ (overlay_price_of_budget hb_price rs (fun x hx => hm_sub (hrs hx)))
     unfold karatsubaMenuBudget
     exact Nat.add_le_add_left (Nat.mul_le_mul_right _ hlen) _
+  · intro x hx
+    obtain ⟨b, hb, rs, hrs, hlen, eq⟩ := (mem_menuList_iff ..).mp hx
+    apply (mem_menuList_iff ..).mpr
+    exact ⟨b, (List.cons_subset_cons _ (List.cons_subset_cons _ hb_sub)) hb,
+      rs, fun _ h => hm_sub (hrs h), hlen, eq⟩
   intro t ht d hone accept hyes cat hcov hcat_le
   apply Nat.le_of_not_gt
   intro hlt
@@ -698,6 +705,25 @@ theorem sparse_language_test_family_eventually (P : Params) (k : Nat) (hk : 0 < 
     omega
   change 2 ^ n ≤ 2 ^ P.depth * max B (100 * (P.D * P.D) * (H + 1)) at hbound
   omega
+
+/-- A single finite list of cheap truth tables suffices for the deterministic
+lower bound. The list is chosen before the circuit and the soundness catalog. -/
+theorem sparse_language_test_family_eventually (P : Params) (k : Nat) (hk : 0 < k) :
+    ∃ n₀ : Nat, ∀ n ≥ n₀, ∃ menu : List (Assignment (2 ^ n)),
+      menu.length ≤ (n ^ 2 + 2) * (n ^ 2 + 1) ^ P.depth ∧
+      (∀ x ∈ menu, HasCircuitSize (decodeTruthTable x) (karatsubaMenuBudget P n)) ∧
+      ∀ t ≤ 2 ^ (n - n / k),
+      ∀ d : CutSchedule (2 ^ n), selectors d = 1 →
+      ∀ accept : List Bool → Prop,
+        (∀ x ∈ menu, accept (d.observe x).2) →
+        ∀ cat : List (Assignment (2 ^ n)),
+          (∀ x, accept (d.observe x).2 → x ∈ cat) →
+          cat.length ≤ circuitCountBound n t →
+          (26 * P.q + P.p) * 2 ^ n ≤ 14 * P.q * gates d := by
+  obtain ⟨n₀, family⟩ := sparse_language_test_family_with_support P k hk
+  refine ⟨n₀, fun n hn => ?_⟩
+  obtain ⟨menu, len, cheap, _, lower⟩ := family n hn
+  exact ⟨menu, len, cheap, lower⟩
 
 /-- General deterministic sparse-language lower bound beyond `2N` using the
 Karatsuba `GF(2^{2 * 3^r})` base sampler (`O(n^{log₂ 3})` YES-menu cost). -/
